@@ -9,7 +9,7 @@ int i;//循迹状态标志位（0：全部向左转; 1：全部向右转; 3：�
 //循迹pid初始化
 void tracing_pid_init(void)
 {
-    pid_init(&tracing_pid, 10, 0, 2, 0, 4999, 0);
+    pid_init(&tracing_pid, 40, 0, 5, 0, 4999, 0);
 }
 
 //循迹pid数据读取

@@ -1,5 +1,6 @@
 #include "mid_timer.h"
 #include "hw_encoder.h"
+#include "hw_tracing.h"
 #include "mid_button.h"
 #include "app_sys_mode.h"
 
@@ -42,6 +43,8 @@ void Timer_IRQHandler(void)
         } else {
             encoder_update_repeat();
         }
+
+        get_tracing_data(TRACING_ADDRESS);//直接把循迹读取放在定时器里面这样每个任务都可以直接读取
 
         if (get_task_status() == TASK_ENABLE) {
             flex_button_scan();

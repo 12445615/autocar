@@ -78,7 +78,7 @@ void O_TO_B(void)
  */
 int tracing_Digital(void)
 {
-    get_tracing_data(TRACING_ADDRESS);
+    /* GPIO values are refreshed periodically in Timer_IRQHandler(). */
 
     if (!tracing_data_B[7]) return 9;
     if (!tracing_data_B[0]) return -9;
@@ -107,3 +107,4 @@ int pingtracing(uint8_t dev_addr)
     (void)dev_addr;
     return 0;
 }
+

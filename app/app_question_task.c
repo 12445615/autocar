@@ -1,4 +1,4 @@
-#include "board.h"
+﻿#include "board.h"
 
 //小状态机
 #define  Q2_STATE_1   1
@@ -58,14 +58,20 @@ void Question_Task_1(void)
 		//初始化禁用
 		q1_first_flag = 1;
 	}
+    while (tracing_data_O == 255)
+  {
+    get_tracing_data(TRACING_ADDRESS);
+    angle_control(target_angle);
+  }
 
+   /*
 	//退出条件：检测到黑线同时满足最少里程数
-	while (!(tracing_data_O != 255 && odometry_sum > 1500)) 
+    while (!(tracing_data_O != 255 && odometry_sum > 2000)) 
 	{
 		//跑直
 		angle_control(target_angle);
 	}
-	
+	*/
 	//响铃 	
 	remind_flag = 1; 
 
@@ -114,12 +120,17 @@ void Question_Task_2(void)
 	if(State_Machine.Q2_State == Q2_STATE_1)  
 	{
 		//退出条件：检测到黑线同时满足最少里程数
-		while (!(tracing_data_O != 255 && odometry_sum > 1000)) 
+		/*while (!(tracing_data_O != 255 && odometry_sum > 1000)) 
 		{
 			//跑直
 			angle_control(target_angle);
 		}
-		
+		*/
+		    while (tracing_data_O == 255)
+  {
+    
+    angle_control(target_angle);
+  }
 		//响铃
 		remind_flag = 1; 
 

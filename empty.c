@@ -11,6 +11,7 @@ static int left_actual_speed = 0;
 static int right_actual_speed = 0;
 static float gyro_angle = 0.0f;
 static uint32_t last_pid_update_count = 0;
+static int last_key_pressed = 0;
 
 static void speed_pid_straight_init(void)
 {
@@ -46,7 +47,7 @@ int main(void)
     OLED_Clear();
 
     State_Machine_init();
-    speed_pid_straight_init();
+    //speed_pid_straight_init();
 
     while (1)
     {
@@ -56,34 +57,35 @@ int main(void)
         {
             remind_flag = 1;
             State_Machine.Main_State = QUESTION_1;
+            last_key_pressed = 1;
             key_1_flag = 0;
         }
         if(key_2_flag)
         {
             remind_flag = 1;
             State_Machine.Main_State = QUESTION_2;
+            last_key_pressed = 2;
             key_2_flag = 0;
         }
         if(key_3_flag)
         {
             remind_flag = 1;
             State_Machine.Main_State = QUESTION_3;
+            last_key_pressed = 3;
             key_3_flag = 0;
         }
         if(key_4_flag)
         {
             remind_flag = 1;
             State_Machine.Main_State = QUESTION_4;
+            last_key_pressed = 4;
             key_4_flag = 0;
         }
 
         switch(State_Machine.Main_State)
         {
             case STOP_STATE:
-                if (last_pid_update_count != encoder_update_count) {
-                    last_pid_update_count = encoder_update_count;
-                    speed_pid_straight_run();
-                }
+                stop_motor();
                 break;
 
             case QUESTION_1:
@@ -123,7 +125,7 @@ int main(void)
             sprintf(buff, "A=%c%d.%d deg    ", angle_sign, angle_abs_x10 / 10, angle_abs_x10 % 10);
             OLED_ShowString(0, 16, (uint8_t *)buff, 12, 1);
 
-            sprintf(buff, "PL=%d  PR=%d    ", left_pwm, right_pwm);
+            sprintf(buff, "S=%d Q=%d PL=%d   ", State_Machine.Main_State, State_Machine.Q2_State, left_pwm);
             OLED_ShowString(0, 32, (uint8_t *)buff, 12, 1);
 
             int tracing_error = tracing_Digital();
@@ -137,6 +139,10 @@ int main(void)
         }
     }
 }
+
+
+
+
 
 
 
