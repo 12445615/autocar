@@ -126,11 +126,17 @@ int main(void)
             sprintf(buff, "PL=%d  PR=%d    ", left_pwm, right_pwm);
             OLED_ShowString(0, 32, (uint8_t *)buff, 12, 1);
 
-            sprintf(buff, "T=%d B=%d     ", SPEED_TEST_TARGET, SPEED_BASE_PWM);
+            int tracing_error = tracing_Digital();
+            sprintf(buff, "H:%d%d%d%d%d%d%d%d D=%+03d ",
+                    tracing_data_B[0], tracing_data_B[1], tracing_data_B[2], tracing_data_B[3],
+                    tracing_data_B[4], tracing_data_B[5], tracing_data_B[6], tracing_data_B[7],
+                    tracing_error);
             OLED_ShowString(0, 48, (uint8_t *)buff, 12, 1);
 
             OLED_Refresh();
         }
     }
 }
+
+
 

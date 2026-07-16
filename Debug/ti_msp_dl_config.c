@@ -56,11 +56,13 @@ SYSCONFIG_WEAK void SYSCFG_DL_init(void)
     SYSCFG_DL_SYSCTL_init();
     SYSCFG_DL_PWM_MOTOR_init();
     SYSCFG_DL_TIMER_TICK_init();
+    SYSCFG_DL_Tuoluoyi_init();
     SYSCFG_DL_SPI_OLED_init();
     SYSCFG_DL_SYSTICK_init();
     /* Ensure backup structures have no valid state */
 	gPWM_MOTORBackup.backupRdy 	= false;
 	gTIMER_TICKBackup.backupRdy 	= false;
+
 	gSPI_OLEDBackup.backupRdy 	= false;
 
 }
@@ -97,6 +99,7 @@ SYSCONFIG_WEAK void SYSCFG_DL_initPower(void)
     DL_GPIO_reset(GPIOB);
     DL_TimerA_reset(PWM_MOTOR_INST);
     DL_TimerA_reset(TIMER_TICK_INST);
+    DL_UART_Main_reset(Tuoluoyi_INST);
     DL_SPI_reset(SPI_OLED_INST);
 
 
@@ -104,6 +107,7 @@ SYSCONFIG_WEAK void SYSCFG_DL_initPower(void)
     DL_GPIO_enablePower(GPIOB);
     DL_TimerA_enablePower(PWM_MOTOR_INST);
     DL_TimerA_enablePower(TIMER_TICK_INST);
+    DL_UART_Main_enablePower(Tuoluoyi_INST);
     DL_SPI_enablePower(SPI_OLED_INST);
 
     delay_cycles(POWER_STARTUP_DELAY);
@@ -119,6 +123,11 @@ SYSCONFIG_WEAK void SYSCFG_DL_GPIO_init(void)
     DL_GPIO_enableOutput(GPIO_PWM_MOTOR_C0_PORT, GPIO_PWM_MOTOR_C0_PIN);
     DL_GPIO_initPeripheralOutputFunction(GPIO_PWM_MOTOR_C1_IOMUX,GPIO_PWM_MOTOR_C1_IOMUX_FUNC);
     DL_GPIO_enableOutput(GPIO_PWM_MOTOR_C1_PORT, GPIO_PWM_MOTOR_C1_PIN);
+
+    DL_GPIO_initPeripheralOutputFunction(
+        GPIO_Tuoluoyi_IOMUX_TX, GPIO_Tuoluoyi_IOMUX_TX_FUNC);
+    DL_GPIO_initPeripheralInputFunction(
+        GPIO_Tuoluoyi_IOMUX_RX, GPIO_Tuoluoyi_IOMUX_RX_FUNC);
 
     DL_GPIO_initPeripheralOutputFunction(
         GPIO_SPI_OLED_IOMUX_SCLK, GPIO_SPI_OLED_IOMUX_SCLK_FUNC);
@@ -151,10 +160,6 @@ SYSCONFIG_WEAK void SYSCFG_DL_GPIO_init(void)
 		 DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_PULL_UP,
 		 DL_GPIO_HYSTERESIS_DISABLE, DL_GPIO_WAKEUP_DISABLE);
 
-    DL_GPIO_initDigitalOutput(GYRO_IIC_GYRO_SDA_IOMUX);
-
-    DL_GPIO_initDigitalOutput(GYRO_IIC_GYRO_SCL_IOMUX);
-
     DL_GPIO_initDigitalInputFeatures(KEY_KEY_UP_IOMUX,
 		 DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_PULL_UP,
 		 DL_GPIO_HYSTERESIS_DISABLE, DL_GPIO_WAKEUP_DISABLE);
@@ -171,6 +176,14 @@ SYSCONFIG_WEAK void SYSCFG_DL_GPIO_init(void)
 		 DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_PULL_UP,
 		 DL_GPIO_HYSTERESIS_DISABLE, DL_GPIO_WAKEUP_DISABLE);
 
+    DL_GPIO_initDigitalInputFeatures(KEY_KEY_EXTRA1_IOMUX,
+		 DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_PULL_UP,
+		 DL_GPIO_HYSTERESIS_DISABLE, DL_GPIO_WAKEUP_DISABLE);
+
+    DL_GPIO_initDigitalInputFeatures(KEY_KEY_EXTRA2_IOMUX,
+		 DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_PULL_UP,
+		 DL_GPIO_HYSTERESIS_DISABLE, DL_GPIO_WAKEUP_DISABLE);
+
     DL_GPIO_initDigitalOutput(TB6612_AIN1_IOMUX);
 
     DL_GPIO_initDigitalOutput(TB6612_AIN2_IOMUX);
@@ -184,6 +197,38 @@ SYSCONFIG_WEAK void SYSCFG_DL_GPIO_init(void)
     DL_GPIO_initDigitalOutput(OLED_DC_IOMUX);
 
     DL_GPIO_initDigitalOutput(OLED_CS_IOMUX);
+
+    DL_GPIO_initDigitalInputFeatures(huidu_PIN_0_IOMUX,
+		 DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_NONE,
+		 DL_GPIO_HYSTERESIS_DISABLE, DL_GPIO_WAKEUP_DISABLE);
+
+    DL_GPIO_initDigitalInputFeatures(huidu_PIN_1_IOMUX,
+		 DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_NONE,
+		 DL_GPIO_HYSTERESIS_DISABLE, DL_GPIO_WAKEUP_DISABLE);
+
+    DL_GPIO_initDigitalInputFeatures(huidu_PIN_2_IOMUX,
+		 DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_NONE,
+		 DL_GPIO_HYSTERESIS_DISABLE, DL_GPIO_WAKEUP_DISABLE);
+
+    DL_GPIO_initDigitalInputFeatures(huidu_PIN_3_IOMUX,
+		 DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_NONE,
+		 DL_GPIO_HYSTERESIS_DISABLE, DL_GPIO_WAKEUP_DISABLE);
+
+    DL_GPIO_initDigitalInputFeatures(huidu_PIN_4_IOMUX,
+		 DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_NONE,
+		 DL_GPIO_HYSTERESIS_DISABLE, DL_GPIO_WAKEUP_DISABLE);
+
+    DL_GPIO_initDigitalInputFeatures(huidu_PIN_5_IOMUX,
+		 DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_NONE,
+		 DL_GPIO_HYSTERESIS_DISABLE, DL_GPIO_WAKEUP_DISABLE);
+
+    DL_GPIO_initDigitalInputFeatures(huidu_PIN_6_IOMUX,
+		 DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_NONE,
+		 DL_GPIO_HYSTERESIS_DISABLE, DL_GPIO_WAKEUP_DISABLE);
+
+    DL_GPIO_initDigitalInputFeatures(huidu_PIN_7_IOMUX,
+		 DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_NONE,
+		 DL_GPIO_HYSTERESIS_DISABLE, DL_GPIO_WAKEUP_DISABLE);
 
     DL_GPIO_setPins(GPIOA, TRACKING_IIC_SCL_PIN |
 		TRACKING_IIC_SDA_PIN |
@@ -205,15 +250,11 @@ SYSCONFIG_WEAK void SYSCFG_DL_GPIO_init(void)
 		ENCODER_E2A_PIN);
     DL_GPIO_clearPins(GPIOB, LED_LED_PIN_PIN |
 		REMIND_REMIND_PIN_PIN);
-    DL_GPIO_setPins(GPIOB, GYRO_IIC_GYRO_SDA_PIN |
-		GYRO_IIC_GYRO_SCL_PIN |
-		OLED_RES_PIN |
+    DL_GPIO_setPins(GPIOB, OLED_RES_PIN |
 		OLED_DC_PIN |
 		OLED_CS_PIN);
     DL_GPIO_enableOutput(GPIOB, LED_LED_PIN_PIN |
 		REMIND_REMIND_PIN_PIN |
-		GYRO_IIC_GYRO_SDA_PIN |
-		GYRO_IIC_GYRO_SCL_PIN |
 		OLED_RES_PIN |
 		OLED_DC_PIN |
 		OLED_CS_PIN);
@@ -349,6 +390,42 @@ SYSCONFIG_WEAK void SYSCFG_DL_TIMER_TICK_init(void) {
 
 }
 
+
+static const DL_UART_Main_ClockConfig gTuoluoyiClockConfig = {
+    .clockSel    = DL_UART_MAIN_CLOCK_BUSCLK,
+    .divideRatio = DL_UART_MAIN_CLOCK_DIVIDE_RATIO_1
+};
+
+static const DL_UART_Main_Config gTuoluoyiConfig = {
+    .mode        = DL_UART_MAIN_MODE_NORMAL,
+    .direction   = DL_UART_MAIN_DIRECTION_TX_RX,
+    .flowControl = DL_UART_MAIN_FLOW_CONTROL_NONE,
+    .parity      = DL_UART_MAIN_PARITY_NONE,
+    .wordLength  = DL_UART_MAIN_WORD_LENGTH_8_BITS,
+    .stopBits    = DL_UART_MAIN_STOP_BITS_ONE
+};
+
+SYSCONFIG_WEAK void SYSCFG_DL_Tuoluoyi_init(void)
+{
+    DL_UART_Main_setClockConfig(Tuoluoyi_INST, (DL_UART_Main_ClockConfig *) &gTuoluoyiClockConfig);
+
+    DL_UART_Main_init(Tuoluoyi_INST, (DL_UART_Main_Config *) &gTuoluoyiConfig);
+    /*
+     * Configure baud rate by setting oversampling and baud rate divisors.
+     *  Target baud rate: 9600
+     *  Actual baud rate: 9599.81
+     */
+    DL_UART_Main_setOversampling(Tuoluoyi_INST, DL_UART_OVERSAMPLING_RATE_16X);
+    DL_UART_Main_setBaudRateDivisor(Tuoluoyi_INST, Tuoluoyi_IBRD_40_MHZ_9600_BAUD, Tuoluoyi_FBRD_40_MHZ_9600_BAUD);
+
+
+    /* Configure Interrupts */
+    DL_UART_Main_enableInterrupt(Tuoluoyi_INST,
+                                 DL_UART_MAIN_INTERRUPT_RX);
+
+
+    DL_UART_Main_enable(Tuoluoyi_INST);
+}
 
 static const DL_SPI_Config gSPI_OLED_config = {
     .mode        = DL_SPI_MODE_CONTROLLER,

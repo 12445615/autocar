@@ -85,7 +85,7 @@ void Question_Task_1(void)
 //任务2
 void Question_Task_2(void)
 {
-	//任务2初始化
+	//任务2初始化  所有初始化的状态都在这里
 	if(q2_first_flag == 0)
 	{
 		//角度pid初始化

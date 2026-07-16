@@ -32,8 +32,8 @@ void angle_control(float target_angle)
         angle = angle + 360;
     }
     
-    left_pwm = Car_Angle_Base_Speed - 35*angle;
-    right_pwm = Car_Angle_Base_Speed + 35*angle;
+    left_pwm = Car_Angle_Base_Speed - 15*angle;
+    right_pwm = Car_Angle_Base_Speed + 15*angle;
     set_all_motor(left_pwm, right_pwm);//根据输出结果输出速度    
 
 }

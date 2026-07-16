@@ -37,7 +37,9 @@ typedef enum
     BUTTON_UP = 0, 
     BUTTON_LEFT,     
     BUTTON_RIGHT,    
-    BUTTON_DOWN,   
+    BUTTON_DOWN,
+    BUTTON_EXTRA1,
+    BUTTON_EXTRA2,
     USER_BUTTON_MAX
 } user_button_t;
 
@@ -60,36 +62,44 @@ static uint8_t button_up_read(void)     { return key_scan().up;     }
 static uint8_t button_left_read(void)   { return key_scan().left;   }
 static uint8_t button_right_read(void)  { return key_scan().right;  }
 static uint8_t button_down_read(void)   { return key_scan().down;   }
+static uint8_t button_extra1_read(void) { return key_scan().extra1; }
+static uint8_t button_extra2_read(void) { return key_scan().extra2; }
 
 void user_button_init(void)
 {
     int i;
 
-    /* 初始化按键数据结构 */
+    /* ??????????????*/
     memset(&user_button[0], 0x0, sizeof(user_button));
 
-    user_button[BUTTON_UP].usr_button_read = button_up_read;//按键读值回调函数
-    user_button[BUTTON_UP].cb = (flex_button_response_callback)btn_up_cb;//按键事件回调函数
+    user_button[BUTTON_UP].usr_button_read = button_up_read;//?????????????
+    user_button[BUTTON_UP].cb = (flex_button_response_callback)btn_up_cb;//????????????
 
-    user_button[BUTTON_LEFT].usr_button_read = button_left_read;//按键读值回调函数
-    user_button[BUTTON_LEFT].cb = (flex_button_response_callback)btn_left_cb;//按键事件回调函数
+    user_button[BUTTON_LEFT].usr_button_read = button_left_read;//?????????????
+    user_button[BUTTON_LEFT].cb = (flex_button_response_callback)btn_left_cb;//????????????
 
-    user_button[BUTTON_RIGHT].usr_button_read = button_right_read;//按键读值回调函数
-    user_button[BUTTON_RIGHT].cb = (flex_button_response_callback)btn_right_cb;//按键事件回调函数
+    user_button[BUTTON_RIGHT].usr_button_read = button_right_read;//?????????????
+    user_button[BUTTON_RIGHT].cb = (flex_button_response_callback)btn_right_cb;//????????????
 
-    user_button[BUTTON_DOWN].usr_button_read = button_down_read;//按键读值回调函数
-    user_button[BUTTON_DOWN].cb = (flex_button_response_callback)btn_down_cb;//按键事件回调函数
+    user_button[BUTTON_DOWN].usr_button_read = button_down_read;//?????????????
+    user_button[BUTTON_DOWN].cb = (flex_button_response_callback)btn_down_cb;//????????????
+
+    user_button[BUTTON_EXTRA1].usr_button_read = button_extra1_read;
+    user_button[BUTTON_EXTRA1].cb = (flex_button_response_callback)btn_extra1_cb;
+
+    user_button[BUTTON_EXTRA2].usr_button_read = button_extra2_read;
+    user_button[BUTTON_EXTRA2].cb = (flex_button_response_callback)btn_extra2_cb;
 
 
-    /* 初始化 按键引脚 */
+    /* ??????????? */
 
     for (i = 0; i < USER_BUTTON_MAX; i ++)
     {
-        user_button[i].pressed_logic_level = 0; //按键按下时的逻辑电平
+        user_button[i].pressed_logic_level = 0; //???????????????
         user_button[i].click_start_tick = 7;//10;
-        user_button[i].short_press_start_tick = 12;//20;//短按起始 tick
-        user_button[i].long_press_start_tick = 27;//40;//长按起始 tick
-        user_button[i].long_hold_start_tick = 32;//45;//长按保持起始tick
+        user_button[i].short_press_start_tick = 12;//20;//?????? tick
+        user_button[i].long_press_start_tick = 27;//40;//?????? tick
+        user_button[i].long_hold_start_tick = 32;//45;//?????????tick
 
         flex_button_register(&user_button[i]);
     }
@@ -98,26 +108,32 @@ void user_button_init(void)
 void user_button_init_again(int start_tick, int short_press_tick, int long_press_tick, int long_hold_tick)
 {
     int i;
-    user_button[BUTTON_UP].usr_button_read = button_up_read;//按键读值回调函数
-    user_button[BUTTON_UP].cb = (flex_button_response_callback)btn_up_cb;//按键事件回调函数
+    user_button[BUTTON_UP].usr_button_read = button_up_read;//?????????????
+    user_button[BUTTON_UP].cb = (flex_button_response_callback)btn_up_cb;//????????????
 
-    user_button[BUTTON_LEFT].usr_button_read = button_left_read;//按键读值回调函数
-    user_button[BUTTON_LEFT].cb = (flex_button_response_callback)btn_left_cb;//按键事件回调函数
+    user_button[BUTTON_LEFT].usr_button_read = button_left_read;//?????????????
+    user_button[BUTTON_LEFT].cb = (flex_button_response_callback)btn_left_cb;//????????????
 
-    user_button[BUTTON_RIGHT].usr_button_read = button_right_read;//按键读值回调函数
-    user_button[BUTTON_RIGHT].cb = (flex_button_response_callback)btn_right_cb;//按键事件回调函数
+    user_button[BUTTON_RIGHT].usr_button_read = button_right_read;//?????????????
+    user_button[BUTTON_RIGHT].cb = (flex_button_response_callback)btn_right_cb;//????????????
 
-    user_button[BUTTON_DOWN].usr_button_read = button_down_read;//按键读值回调函数
-    user_button[BUTTON_DOWN].cb = (flex_button_response_callback)btn_down_cb;//按键事件回调函数
+    user_button[BUTTON_DOWN].usr_button_read = button_down_read;//?????????????
+    user_button[BUTTON_DOWN].cb = (flex_button_response_callback)btn_down_cb;//????????????
 
-    /* 初始化 按键引脚 */
+    user_button[BUTTON_EXTRA1].usr_button_read = button_extra1_read;
+    user_button[BUTTON_EXTRA1].cb = (flex_button_response_callback)btn_extra1_cb;
+
+    user_button[BUTTON_EXTRA2].usr_button_read = button_extra2_read;
+    user_button[BUTTON_EXTRA2].cb = (flex_button_response_callback)btn_extra2_cb;
+
+    /* ??????????? */
     for (i = 0; i < USER_BUTTON_MAX; i ++)
     {
-        user_button[i].pressed_logic_level = 0; //按键按下时的逻辑电平
+        user_button[i].pressed_logic_level = 0; //???????????????
         user_button[i].click_start_tick = start_tick;
-        user_button[i].short_press_start_tick = short_press_tick;//短按起始 tick
-        user_button[i].long_press_start_tick = long_press_tick;//长按起始 tick
-        user_button[i].long_hold_start_tick = long_hold_tick;//长按保持起始tick
+        user_button[i].short_press_start_tick = short_press_tick;//?????? tick
+        user_button[i].long_press_start_tick = long_press_tick;//?????? tick
+        user_button[i].long_hold_start_tick = long_hold_tick;//?????????tick
 
         flex_button_register(&user_button[i]);
     }
@@ -365,3 +381,5 @@ void flex_button_scan(void)
     flex_button_read();
     flex_button_process();
 }
+
+

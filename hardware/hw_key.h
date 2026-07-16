@@ -8,8 +8,11 @@ typedef struct {
     unsigned int left : 1;
     unsigned int right : 1;
     unsigned int down : 1;
+    unsigned int extra1 : 1;
+    unsigned int extra2 : 1;
 } KEY_STATUS;
 
 KEY_STATUS key_scan(void);
 
 #endif
+

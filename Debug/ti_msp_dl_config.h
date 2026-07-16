@@ -110,6 +110,26 @@ extern "C" {
 
 
 
+/* Defines for Tuoluoyi */
+#define Tuoluoyi_INST                                                      UART2
+#define Tuoluoyi_INST_FREQUENCY                                         40000000
+#define Tuoluoyi_INST_IRQHandler                                UART2_IRQHandler
+#define Tuoluoyi_INST_INT_IRQN                                    UART2_INT_IRQn
+#define GPIO_Tuoluoyi_RX_PORT                                              GPIOB
+#define GPIO_Tuoluoyi_TX_PORT                                              GPIOB
+#define GPIO_Tuoluoyi_RX_PIN                                      DL_GPIO_PIN_16
+#define GPIO_Tuoluoyi_TX_PIN                                      DL_GPIO_PIN_15
+#define GPIO_Tuoluoyi_IOMUX_RX                                   (IOMUX_PINCM33)
+#define GPIO_Tuoluoyi_IOMUX_TX                                   (IOMUX_PINCM32)
+#define GPIO_Tuoluoyi_IOMUX_RX_FUNC                    IOMUX_PINCM33_PF_UART2_RX
+#define GPIO_Tuoluoyi_IOMUX_TX_FUNC                    IOMUX_PINCM32_PF_UART2_TX
+#define Tuoluoyi_BAUD_RATE                                                (9600)
+#define Tuoluoyi_IBRD_40_MHZ_9600_BAUD                                     (260)
+#define Tuoluoyi_FBRD_40_MHZ_9600_BAUD                                      (27)
+
+
+
+
 /* Defines for SPI_OLED */
 #define SPI_OLED_INST                                                      SPI1
 #define SPI_OLED_INST_IRQHandler                                SPI1_IRQHandler
@@ -171,15 +191,6 @@ extern "C" {
 /* Defines for E2B: GPIOA.28 with pinCMx 3 on package pin 35 */
 #define ENCODER_E2B_PIN                                         (DL_GPIO_PIN_28)
 #define ENCODER_E2B_IOMUX                                         (IOMUX_PINCM3)
-/* Port definition for Pin Group GYRO_IIC */
-#define GYRO_IIC_PORT                                                    (GPIOB)
-
-/* Defines for GYRO_SDA: GPIOB.16 with pinCMx 33 on package pin 4 */
-#define GYRO_IIC_GYRO_SDA_PIN                                   (DL_GPIO_PIN_16)
-#define GYRO_IIC_GYRO_SDA_IOMUX                                  (IOMUX_PINCM33)
-/* Defines for GYRO_SCL: GPIOB.15 with pinCMx 32 on package pin 3 */
-#define GYRO_IIC_GYRO_SCL_PIN                                   (DL_GPIO_PIN_15)
-#define GYRO_IIC_GYRO_SCL_IOMUX                                  (IOMUX_PINCM32)
 /* Defines for KEY_UP: GPIOB.25 with pinCMx 56 on package pin 27 */
 #define KEY_KEY_UP_PORT                                                  (GPIOB)
 #define KEY_KEY_UP_PIN                                          (DL_GPIO_PIN_25)
@@ -196,6 +207,14 @@ extern "C" {
 #define KEY_KEY_DOWN_PORT                                                (GPIOA)
 #define KEY_KEY_DOWN_PIN                                        (DL_GPIO_PIN_25)
 #define KEY_KEY_DOWN_IOMUX                                       (IOMUX_PINCM55)
+/* Defines for KEY_EXTRA1: GPIOB.18 with pinCMx 44 on package pin 15 */
+#define KEY_KEY_EXTRA1_PORT                                              (GPIOB)
+#define KEY_KEY_EXTRA1_PIN                                      (DL_GPIO_PIN_18)
+#define KEY_KEY_EXTRA1_IOMUX                                     (IOMUX_PINCM44)
+/* Defines for KEY_EXTRA2: GPIOB.19 with pinCMx 45 on package pin 16 */
+#define KEY_KEY_EXTRA2_PORT                                              (GPIOB)
+#define KEY_KEY_EXTRA2_PIN                                      (DL_GPIO_PIN_19)
+#define KEY_KEY_EXTRA2_IOMUX                                     (IOMUX_PINCM45)
 /* Port definition for Pin Group TB6612 */
 #define TB6612_PORT                                                      (GPIOA)
 
@@ -223,6 +242,33 @@ extern "C" {
 /* Defines for CS: GPIOB.14 with pinCMx 31 on package pin 2 */
 #define OLED_CS_PIN                                             (DL_GPIO_PIN_14)
 #define OLED_CS_IOMUX                                            (IOMUX_PINCM31)
+/* Port definition for Pin Group huidu */
+#define huidu_PORT                                                       (GPIOB)
+
+/* Defines for PIN_0: GPIOB.1 with pinCMx 13 on package pin 48 */
+#define huidu_PIN_0_PIN                                          (DL_GPIO_PIN_1)
+#define huidu_PIN_0_IOMUX                                        (IOMUX_PINCM13)
+/* Defines for PIN_1: GPIOB.2 with pinCMx 15 on package pin 50 */
+#define huidu_PIN_1_PIN                                          (DL_GPIO_PIN_2)
+#define huidu_PIN_1_IOMUX                                        (IOMUX_PINCM15)
+/* Defines for PIN_2: GPIOB.3 with pinCMx 16 on package pin 51 */
+#define huidu_PIN_2_PIN                                          (DL_GPIO_PIN_3)
+#define huidu_PIN_2_IOMUX                                        (IOMUX_PINCM16)
+/* Defines for PIN_3: GPIOB.4 with pinCMx 17 on package pin 52 */
+#define huidu_PIN_3_PIN                                          (DL_GPIO_PIN_4)
+#define huidu_PIN_3_IOMUX                                        (IOMUX_PINCM17)
+/* Defines for PIN_4: GPIOB.5 with pinCMx 18 on package pin 53 */
+#define huidu_PIN_4_PIN                                          (DL_GPIO_PIN_5)
+#define huidu_PIN_4_IOMUX                                        (IOMUX_PINCM18)
+/* Defines for PIN_5: GPIOB.6 with pinCMx 23 on package pin 58 */
+#define huidu_PIN_5_PIN                                          (DL_GPIO_PIN_6)
+#define huidu_PIN_5_IOMUX                                        (IOMUX_PINCM23)
+/* Defines for PIN_6: GPIOB.12 with pinCMx 29 on package pin 64 */
+#define huidu_PIN_6_PIN                                         (DL_GPIO_PIN_12)
+#define huidu_PIN_6_IOMUX                                        (IOMUX_PINCM29)
+/* Defines for PIN_7: GPIOB.13 with pinCMx 30 on package pin 1 */
+#define huidu_PIN_7_PIN                                         (DL_GPIO_PIN_13)
+#define huidu_PIN_7_IOMUX                                        (IOMUX_PINCM30)
 
 
 
@@ -234,6 +280,7 @@ void SYSCFG_DL_GPIO_init(void);
 void SYSCFG_DL_SYSCTL_init(void);
 void SYSCFG_DL_PWM_MOTOR_init(void);
 void SYSCFG_DL_TIMER_TICK_init(void);
+void SYSCFG_DL_Tuoluoyi_init(void);
 void SYSCFG_DL_SPI_OLED_init(void);
 
 void SYSCFG_DL_SYSTICK_init(void);
