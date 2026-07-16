@@ -1,0 +1,14 @@
+# CCS/Theia build outputs and caches
+Debug/*
+!Debug/ti_msp_dl_config.c
+!Debug/ti_msp_dl_config.h
+
+# Local IDE state / caches
+.theia/
+.settings/
+**/.clangd/.cache/
+*.launch
+
+# OS/editor noise
+.DS_Store
+Thumbs.db

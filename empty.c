@@ -1,0 +1,136 @@
+#include "board.h"
+
+#define SPEED_TEST_TARGET 400
+#define SPEED_BASE_PWM 1400
+
+static PID left_speed_pid;
+static PID right_speed_pid;
+static int left_pwm = 0;
+static int right_pwm = 0;
+static int left_actual_speed = 0;
+static int right_actual_speed = 0;
+static float gyro_angle = 0.0f;
+static uint32_t last_pid_update_count = 0;
+
+static void speed_pid_straight_init(void)
+{
+    pid_init(&left_speed_pid, 3, 0.2f, 0, 300, 700, SPEED_TEST_TARGET);
+    pid_init(&right_speed_pid, 3, 0.2f, 0, 300, 700, SPEED_TEST_TARGET);
+}
+
+static void speed_pid_straight_run(void)
+{
+    left_actual_speed = get_left_encoder();
+    right_actual_speed = get_right_encoder();
+
+    left_pwm = SPEED_BASE_PWM + (int)pid_calc(&left_speed_pid, SPEED_TEST_TARGET, left_actual_speed);
+    right_pwm = SPEED_BASE_PWM + (int)pid_calc(&right_speed_pid, SPEED_TEST_TARGET, right_actual_speed);
+
+    set_all_motor(left_pwm, right_pwm);
+}
+
+int main(void)
+{
+    char buff[100] = {0};
+
+    SYSCFG_DL_init();
+
+    jy901s_init();
+    encoder_init();
+    stop_motor();
+    timer_init();
+    user_button_init();
+    sys_event_init();
+
+    OLED_Init();
+    OLED_Clear();
+
+    State_Machine_init();
+    speed_pid_straight_init();
+
+    while (1)
+    {
+        system_time++;
+
+        if(key_1_flag)
+        {
+            remind_flag = 1;
+            State_Machine.Main_State = QUESTION_1;
+            key_1_flag = 0;
+        }
+        if(key_2_flag)
+        {
+            remind_flag = 1;
+            State_Machine.Main_State = QUESTION_2;
+            key_2_flag = 0;
+        }
+        if(key_3_flag)
+        {
+            remind_flag = 1;
+            State_Machine.Main_State = QUESTION_3;
+            key_3_flag = 0;
+        }
+        if(key_4_flag)
+        {
+            remind_flag = 1;
+            State_Machine.Main_State = QUESTION_4;
+            key_4_flag = 0;
+        }
+
+        switch(State_Machine.Main_State)
+        {
+            case STOP_STATE:
+                if (last_pid_update_count != encoder_update_count) {
+                    last_pid_update_count = encoder_update_count;
+                    speed_pid_straight_run();
+                }
+                break;
+
+            case QUESTION_1:
+                Question_Task_1();
+                break;
+
+            case QUESTION_2:
+                Question_Task_2();
+                break;
+
+            case QUESTION_3:
+                Question_Task_3();
+                break;
+
+            case QUESTION_4:
+                Question_Task_4();
+                break;
+
+            default:
+                break;
+        }
+
+        if(system_time % 50 == 0)
+        {
+            int angle_x10;
+            int angle_abs_x10;
+            char angle_sign;
+
+            gyro_angle = get_angle();
+            angle_x10 = (int)((gyro_angle >= 0.0f) ? (gyro_angle * 10.0f + 0.5f) : (gyro_angle * 10.0f - 0.5f));
+            angle_sign = (angle_x10 < 0) ? '-' : '+';
+            angle_abs_x10 = (angle_x10 < 0) ? -angle_x10 : angle_x10;
+
+            sprintf(buff, "VL=%d  VR=%d    ", left_actual_speed, right_actual_speed);
+            OLED_ShowString(0, 0, (uint8_t *)buff, 12, 1);
+
+            sprintf(buff, "A=%c%d.%d deg    ", angle_sign, angle_abs_x10 / 10, angle_abs_x10 % 10);
+            OLED_ShowString(0, 16, (uint8_t *)buff, 12, 1);
+
+            sprintf(buff, "PL=%d  PR=%d    ", left_pwm, right_pwm);
+            OLED_ShowString(0, 32, (uint8_t *)buff, 12, 1);
+
+            sprintf(buff, "T=%d B=%d     ", SPEED_TEST_TARGET, SPEED_BASE_PWM);
+            OLED_ShowString(0, 48, (uint8_t *)buff, 12, 1);
+
+            OLED_Refresh();
+        }
+    }
+}
+
