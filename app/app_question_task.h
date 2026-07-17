@@ -1,4 +1,4 @@
-#ifndef __APP_QUESTION_TASK_H
+﻿#ifndef __APP_QUESTION_TASK_H
 #define __APP_QUESTION_TASK_H
 #include "ti_msp_dl_config.h"
 
@@ -21,6 +21,9 @@ struct state_machine
 
 extern struct state_machine State_Machine;
 extern int step;
+extern int q2_white_count;
+extern int q2_stop_reason;
+extern int q2_stop_tracing_o;
 
 void State_Machine_init(void);
 void Question_Task_1(void);

@@ -27,6 +27,15 @@ int q4_first_flag = 0;
 //圈数
 int q4_circle_num = 0;
 
+//任务2终点连续全白计数，防止循迹瞬间丢线就停车
+int q2_white_count = 0;
+int q2_stop_reason = 0;
+int q2_stop_tracing_o = 0;
+unsigned int q2_last_tracing_update_count = 0;
+int q2_white_count_s2 = 0;
+unsigned int q2_last_tracing_update_count_s2 = 0;
+int q2_last_tracing_o_s2 = 255;
+
 //循迹累计数
 int step = 0;
 
@@ -112,121 +121,131 @@ void Question_Task_2(void)
 		//开始问题2的小状态机
 		State_Machine.Q2_State = Q2_STATE_1;
 
+		q2_stop_reason = 0;
+		q2_stop_tracing_o = tracing_data_O;
+		q2_white_count = 0;
+		q2_last_tracing_update_count = tracing_update_count;
+		q2_white_count_s2 = 0;
+		q2_last_tracing_update_count_s2 = tracing_update_count;
+q2_last_tracing_o_s2 = tracing_data_O;
+
 		//初始化禁用
 		q2_first_flag = 1;
 	}
 
-	//问题2的状态1(跑直)
+	//问题2的状态1(跑直)：没有检测到黑线就继续跑直，检测到黑线进入循迹
 	if(State_Machine.Q2_State == Q2_STATE_1)  
 	{
-		//退出条件：检测到黑线同时满足最少里程数
-		/*while (!(tracing_data_O != 255 && odometry_sum > 1000)) 
+		if (tracing_data_O == 255)
 		{
-			//跑直
 			angle_control(target_angle);
 		}
-		*/
-		    while (tracing_data_O == 255)
-  {
-    
-    angle_control(target_angle);
-  }
-		//响铃
-		remind_flag = 1; 
-
-		//里程数清零
-		odometry_sum = 0;
-
-		//角度pid初始化
-		angle_pid_init();
-
-		//进入问题2的下一个状态
-		State_Machine.Q2_State = Q2_STATE_2;
-	}
-
-	// 问题2的状态2(右转灰度循迹)
-	else if(State_Machine.Q2_State == Q2_STATE_2) 
-	{
-		//退出条件：检测不到黑线同时满足出循迹最小角度
-		while (!(get_angle() < -162 && tracing_data_O == 255)) 
+		else
 		{
-			//循迹
-		    position_control();
+			remind_flag = 1; 
+			odometry_sum = 0;
+			angle_pid_init();
+			q2_white_count_s2 = 0;
+			q2_last_tracing_update_count_s2 = tracing_update_count;
+q2_last_tracing_o_s2 = tracing_data_O;
+			State_Machine.Q2_State = Q2_STATE_2;
 		}
-
-		//循迹pid初始化
-		tracing_pid_init();
-
-		//响铃
-		remind_flag = 1; 
-
-		//里程数清零
-		odometry_sum = 0;
-
-		//进入问题2的下一个状态
-		State_Machine.Q2_State = Q2_STATE_3;
 	}
 
-	//问题2的状态3(跑直)
+	// 问题2的状态2(右转灰度循迹)：角度到位后，检测到一次全白就切到直线
+else if(State_Machine.Q2_State == Q2_STATE_2) 
+{
+    if (tracing_update_count != q2_last_tracing_update_count_s2)
+    {
+        q2_last_tracing_update_count_s2 = tracing_update_count;
+
+        if ((odometry_sum > 200) && (get_angle() < -145))
+        {
+            if (tracing_data_O == 255)
+            {
+                q2_white_count_s2 = 1;
+            }
+            else
+            {
+                q2_white_count_s2 = 0;
+            }
+        }
+        else
+        {
+            q2_white_count_s2 = 0;
+        }
+
+        q2_last_tracing_o_s2 = tracing_data_O;
+    }
+
+    if (q2_white_count_s2 >= 1)
+    {
+        tracing_pid_init();//消除循迹里面所有的积分等等
+        angle_pid_init();//切换回角度走直线时清掉旧误差，让响应更快
+        remind_flag = 1; 
+        odometry_sum = 0;//进入状态3前清里程，避免刚切直线就被上一段脉冲影响
+        q2_white_count_s2 = 0;
+        q2_last_tracing_o_s2 = tracing_data_O;
+        State_Machine.Q2_State = Q2_STATE_3;
+    }
+    else
+    {
+        position_control();//循迹
+    }
+}
+
 	else if(State_Machine.Q2_State == Q2_STATE_3)  
 	{
-		//获取目标角度
-		target_angle = 179.5;
+		target_angle = -176;
 
-		//退出条件：检测到黑线同时满足最少里程数
-		while (!(odometry_sum > 1000 && tracing_data_O != 255)) 
+		//直线段先走够 800 个脉冲，之后检测到黑线才进入下一段循迹
+		if (tracing_data_O == 255 || odometry_sum <= 900) 
 		{
-			//跑直
 			angle_control(target_angle);
 		}
-		
-		//角度pid初始化
-		angle_pid_init();
-
-		//响铃
-		remind_flag = 1; 
-
-		//里程数清零
-		odometry_sum = 0;
-
-		//进入问题2的下一个状态
-		State_Machine.Q2_State = Q2_STATE_4;
+		else
+		{
+			angle_pid_init();
+			remind_flag = 1; 
+			odometry_sum = 0;
+			q2_white_count = 0;
+			q2_last_tracing_update_count = tracing_update_count;
+			State_Machine.Q2_State = Q2_STATE_4;
+		}
 	}
 
-	//问题2的状态3(右转灰度循迹)
+	//问题2的状态4(右转灰度循迹)：进入 Q4 后先走一段，检测到一次全白就停车
 	else if(State_Machine.Q2_State == Q2_STATE_4)  
 	{
-		//退出条件：检测不到黑线同时满足出循迹最小角度
-		while (!((get_angle() < 20 && get_angle() >0 ) &&  tracing_data_O == 255)) 
+		if ((odometry_sum > 300) && (get_angle() > -20) && (get_angle() < 20) && (tracing_data_O == 255))
 		{
-			//循迹
+			q2_stop_reason = 4;
+			q2_stop_tracing_o = tracing_data_O;
+			tracing_pid_init();
+			stop_motor();
+			State_Machine.Q2_State = Q2_STATE_5;
+		}
+		else
+		{
 			position_control();
 		}
-
-		//循迹pid初始化
-		tracing_pid_init();
-
-		//刹车
+	}
+	//任务2完成后先保持在 Q2_STATE_5，方便 OLED 观察停车原因
+	else if(State_Machine.Q2_State == Q2_STATE_5)
+	{
 		stop_motor();
-		//响铃
-		remind_flag = 1; 
-
-		//进入问题2的下一个状态
-		State_Machine.Q2_State = Q2_STATE_5;
 	}
 
-	//任务结束
+	//异常状态才退出当前题目
 	else
 	{
-		//退出当前题目
+		q2_stop_reason = 9;
+		q2_stop_tracing_o = tracing_data_O;
 		State_Machine.Q2_State = STOP_STATE;
 		State_Machine.Main_State = STOP_STATE;
-
-		//初始化恢复
 		q2_first_flag = 0;
 	}
 }
-
 //任务3
 void Question_Task_3(void)
 {
@@ -726,3 +745,5 @@ void Question_Task_4(void)
 		odometry_sum = 0;
 	}
 }
+
+

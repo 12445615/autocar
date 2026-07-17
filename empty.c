@@ -1,12 +1,12 @@
-#include "board.h"
+﻿#include "board.h"
 
 #define SPEED_TEST_TARGET 400
 #define SPEED_BASE_PWM 1400
 
 static PID left_speed_pid;
 static PID right_speed_pid;
-static int left_pwm = 0;
-static int right_pwm = 0;
+static int test_left_pwm = 0;
+static int test_right_pwm = 0;
 static int left_actual_speed = 0;
 static int right_actual_speed = 0;
 static float gyro_angle = 0.0f;
@@ -24,14 +24,14 @@ static void speed_pid_straight_run(void)
     left_actual_speed = get_left_encoder();
     right_actual_speed = get_right_encoder();
 
-    left_pwm = SPEED_BASE_PWM + (int)pid_calc(&left_speed_pid, SPEED_TEST_TARGET, left_actual_speed);
-    right_pwm = SPEED_BASE_PWM + (int)pid_calc(&right_speed_pid, SPEED_TEST_TARGET, right_actual_speed);
+    test_left_pwm = SPEED_BASE_PWM + (int)pid_calc(&left_speed_pid, SPEED_TEST_TARGET, left_actual_speed);
+    test_right_pwm = SPEED_BASE_PWM + (int)pid_calc(&right_speed_pid, SPEED_TEST_TARGET, right_actual_speed);
 
-    set_all_motor(left_pwm, right_pwm);
+    set_all_motor(test_left_pwm, test_right_pwm);
 }
 
 int main(void)
-{
+ {
     char buff[100] = {0};
 
     SYSCFG_DL_init();
@@ -112,27 +112,35 @@ int main(void)
         {
             int angle_x10;
             int angle_abs_x10;
+            int target_x10;
+            int error_x10;
             char angle_sign;
+            char target_sign;
+            char error_sign;
 
             gyro_angle = get_angle();
             angle_x10 = (int)((gyro_angle >= 0.0f) ? (gyro_angle * 10.0f + 0.5f) : (gyro_angle * 10.0f - 0.5f));
+            target_x10 = (int)((target_angle >= 0.0f) ? (target_angle * 10.0f + 0.5f) : (target_angle * 10.0f - 0.5f));
+            error_x10 = (int)((angle_pid.error >= 0.0f) ? (angle_pid.error * 10.0f + 0.5f) : (angle_pid.error * 10.0f - 0.5f));
             angle_sign = (angle_x10 < 0) ? '-' : '+';
+            target_sign = (target_x10 < 0) ? '-' : '+';
+            error_sign = (error_x10 < 0) ? '-' : '+';
             angle_abs_x10 = (angle_x10 < 0) ? -angle_x10 : angle_x10;
 
-            sprintf(buff, "VL=%d  VR=%d    ", left_actual_speed, right_actual_speed);
+            sprintf(buff, "TG=%c%d.%d AG=%c%d.%d ",
+                    target_sign, (target_x10 < 0 ? -target_x10 : target_x10) / 10, (target_x10 < 0 ? -target_x10 : target_x10) % 10,
+                    angle_sign, angle_abs_x10 / 10, angle_abs_x10 % 10);
             OLED_ShowString(0, 0, (uint8_t *)buff, 12, 1);
 
-            sprintf(buff, "A=%c%d.%d deg    ", angle_sign, angle_abs_x10 / 10, angle_abs_x10 % 10);
+            sprintf(buff, "ER=%c%d.%d OUT=%d ",
+                    error_sign, (error_x10 < 0 ? -error_x10 : error_x10) / 10, (error_x10 < 0 ? -error_x10 : error_x10) % 10,
+                    angle_pid_pwm);
             OLED_ShowString(0, 16, (uint8_t *)buff, 12, 1);
 
-            sprintf(buff, "S=%d Q=%d PL=%d   ", State_Machine.Main_State, State_Machine.Q2_State, left_pwm);
+            sprintf(buff, "OD=%d", odometry_sum);
             OLED_ShowString(0, 32, (uint8_t *)buff, 12, 1);
 
-            int tracing_error = tracing_Digital();
-            sprintf(buff, "H:%d%d%d%d%d%d%d%d D=%+03d ",
-                    tracing_data_B[0], tracing_data_B[1], tracing_data_B[2], tracing_data_B[3],
-                    tracing_data_B[4], tracing_data_B[5], tracing_data_B[6], tracing_data_B[7],
-                    tracing_error);
+            sprintf(buff, "VL=%d VR=%d S=%dQ=%d", left_actual_speed, right_actual_speed, State_Machine.Main_State, State_Machine.Q2_State);
             OLED_ShowString(0, 48, (uint8_t *)buff, 12, 1);
 
             OLED_Refresh();
