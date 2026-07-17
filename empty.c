@@ -117,6 +117,7 @@ int main(void)
             char angle_sign;
             char target_sign;
             char error_sign;
+            int display_q_state = 0;
 
             gyro_angle = get_angle();
             angle_x10 = (int)((gyro_angle >= 0.0f) ? (gyro_angle * 10.0f + 0.5f) : (gyro_angle * 10.0f - 0.5f));
@@ -126,6 +127,14 @@ int main(void)
             target_sign = (target_x10 < 0) ? '-' : '+';
             error_sign = (error_x10 < 0) ? '-' : '+';
             angle_abs_x10 = (angle_x10 < 0) ? -angle_x10 : angle_x10;
+            if (State_Machine.Main_State == QUESTION_1)
+                display_q_state = State_Machine.Q1_State;
+            else if (State_Machine.Main_State == QUESTION_2)
+                display_q_state = State_Machine.Q2_State;
+            else if (State_Machine.Main_State == QUESTION_3)
+                display_q_state = State_Machine.Q3_State;
+            else if (State_Machine.Main_State == QUESTION_4)
+                display_q_state = State_Machine.Q4_State;
 
             sprintf(buff, "TG=%c%d.%d AG=%c%d.%d ",
                     target_sign, (target_x10 < 0 ? -target_x10 : target_x10) / 10, (target_x10 < 0 ? -target_x10 : target_x10) % 10,
@@ -137,10 +146,10 @@ int main(void)
                     angle_pid_pwm);
             OLED_ShowString(0, 16, (uint8_t *)buff, 12, 1);
 
-            sprintf(buff, "OD=%d", odometry_sum);
+            sprintf(buff, "OD=%d W=%d", odometry_sum, step);
             OLED_ShowString(0, 32, (uint8_t *)buff, 12, 1);
 
-            sprintf(buff, "VL=%d VR=%d S=%dQ=%d", left_actual_speed, right_actual_speed, State_Machine.Main_State, State_Machine.Q2_State);
+            sprintf(buff, "VL=%d VR=%d S=%dQ=%d", left_actual_speed, right_actual_speed, State_Machine.Main_State, display_q_state);
             OLED_ShowString(0, 48, (uint8_t *)buff, 12, 1);
 
             OLED_Refresh();

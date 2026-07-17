@@ -38,6 +38,8 @@ int q2_last_tracing_o_s2 = 255;
 
 //循迹累计数
 int step = 0;
+int q3_seen_black_in_trace = 0;
+
 
 //状态机初始化函数
 void State_Machine_init(void)
@@ -282,203 +284,137 @@ void Question_Task_3(void)
 	if(State_Machine.Q3_State == Q3_STATE_1)
 	{
 		//定点转到斜切目标角度
-		target_angle = -36;
+		target_angle = -33;
 
-		//退出条件：满足目标角度（误差1°）
-		while (!(get_angle() >= -36.5 && get_angle() <= -35.5)) 
+		//满足目标角度（误差3°）后进入下一状态，否则本次只转一次
+		if (get_angle() >= -36.5 && get_angle() <= -30.5)
 		{
-			//定点转
+			gyro_pid_init();
+			step = 0;
+			remind_flag = 1;
+			odometry_sum = 0;
+			State_Machine.Q3_State = Q3_STATE_2;
+		}
+		else
+		{
 			gyro_control(200, target_angle);
 		}
-
-		//定点转初始化
-		gyro_pid_init();
-
-		//循迹累计清零
-		step = 0;
-
-		//响铃
-		remind_flag = 1; 
-
-		//里程计清零
-		odometry_sum = 0;
-
-		//进入问题3的下一个状态
-		State_Machine.Q3_State = Q3_STATE_2;
 	}
 
 	//问题3的状态2(跑直)
 	else if(State_Machine.Q3_State == Q3_STATE_2)
 	{
-		//退出条件：检测到黑线同时满足最少里程数
-		while (!(odometry_sum > 1780 && tracing_data_O != 255)) 
+		//检测到黑线同时满足最少里程数后进入下一状态，否则本次只跑直一次
+		if (odometry_sum > 1780 && tracing_data_O != 255)
 		{
-			//跑直
+			angle_pid_init();
+			step = 0;
+			remind_flag = 1;
+			odometry_sum = 0;
+			q3_seen_black_in_trace = 0;
+			State_Machine.Q3_State = Q3_STATE_3;
+		}
+		else
+		{
 			angle_control(target_angle);
 		}
-
-		//角度pid初始化
-		angle_pid_init();
-
-		//循迹累计清零
-		step = 0;
-
-		//声光启动
-		remind_flag = 1; 
-
-		//里程计清零
-		odometry_sum = 0;
-
-		//进入问题3的下一个状态
-		State_Machine.Q3_State = Q3_STATE_3;
 	}
 
-	//问题3的状态3(强制左转灰度循迹)
+	//问题3的状态3(正常左侧循迹)
 	else if(State_Machine.Q3_State == Q3_STATE_3)   
 	{
-		//退出条件：连续检测不到黑线同时满足出循迹最小角度（存在误触）
-		while (!(step > 2 && ((get_angle() > 90 && get_angle() < 180) || (get_angle() > -180 && get_angle() < -90)))) 
+		
+
+		if ((odometry_sum > 30000) && (tracing_data_O == 255))
 		{
-			system_time++;
-			//10ms累计一次检测黑线结果
-			if (system_time % 10 == 0)
-			{
-				if(tracing_data_O == 255 && step < 5)
-				{
-					step++;
-				}
-				else if (tracing_data_O != 255 && step > 0)
-				{
-					step--;
-				}
-			}
-
-			//通过硬切区域后恢复正常循迹
-			if (get_angle() > 50)
-				i = 3;
-			else
-		 		i = 0;
-
-			//循迹
+			tracing_pid_init();
+			stop_motor();
+			odometry_sum = 0;
+			remind_flag = 1;
+			State_Machine.Q3_State = Q3_STATE_4;
+		}
+		else
+		{
+			i = 3;
 			position_control();
 		}
-
-		//循迹pid初始化
-		tracing_pid_init();
-
-		//刹车
-		stop_motor();
-
-		//里程数清零
-		odometry_sum = 0;
-
-		//响铃
-		remind_flag = 1; 
-
-		//进入问题3的下一个状态
-		State_Machine.Q3_State = Q3_STATE_4;
-		
 	}
-
-	//问题3的状态4(定点转)
+//问题3的状态4(定点转)
 	else if(State_Machine.Q3_State == Q3_STATE_4)
 	{
 		//定点转到斜切目标角度
-		target_angle = -144;
+		target_angle = -147;
 
-		//退出条件：满足目标角度（误差1°）
-		while (!(get_angle() >= -144.5 && get_angle() <= -143.5)) 
+		//满足目标角度（误差1°）后进入下一状态，否则本次只转一次
+		if (get_angle() >= -149.5 && get_angle() <= -145.5)
 		{
-			//定点转
+			gyro_pid_init();
+			remind_flag = 1;
+			odometry_sum = 0;
+			State_Machine.Q3_State = Q3_STATE_5;
+		}
+		else
+		{
 			gyro_control(200, target_angle);
 		}
-
-		//定点转初始化
-		gyro_pid_init();
-
-		//响铃
-		remind_flag = 1;
-
-		//里程计清零
-		odometry_sum = 0;
-
-		//进入问题3的下一个状态
-		State_Machine.Q3_State = Q3_STATE_5;
 	}
 
 	//问题3的状态5(跑直)
 	else if(State_Machine.Q3_State == Q3_STATE_5)
 	{
-		//退出条件：检测到黑线同时满足最少里程数
-		while (!(odometry_sum > 1780 && tracing_data_O != 255)) 
+		//检测到黑线同时满足最少里程数后进入下一状态，否则本次只跑直一次
+		if (odometry_sum > 1780 && tracing_data_O != 255)
 		{
-			//跑直
+			angle_pid_init();
+			step = 0;
+			remind_flag = 1;
+			odometry_sum = 0;
+			q3_seen_black_in_trace = 0;
+						State_Machine.Q3_State = Q3_STATE_6;
+		}
+		else
+		{
 			angle_control(target_angle);
 		}
-
-		//角度pid初始化
-		angle_pid_init();
-
-		//循迹累计清零
-		step = 0;
-
-		//声光启动
-		remind_flag = 1; 
-
-		//里程计清零
-		odometry_sum = 0;
-
-		//进入问题3的下一个状态
-		State_Machine.Q3_State = Q3_STATE_6;
 	}
 
-	//问题3的状态6(强制右转灰度循迹)
+	//问题3的状态6(正常右侧循迹)
 	else if(State_Machine.Q3_State == Q3_STATE_6)
 	{
-		//退出条件：连续检测不到黑线同时满足出循迹最小角度（存在误触）
-		while (!(step > 2 && ((get_angle() > 0 && get_angle() < 90) || (get_angle() < 0 && get_angle() > -90)))) 
-		{
-			system_time++;
-			//10ms累计一次检测黑线结果
-			if (system_time % 10 == 0)
-			{
-				if(tracing_data_O == 255 && step < 5)
-				{
-					step++;
-				}
-				else if (tracing_data_O != 255 && step > 0)
-				{
-					step--;
-				}
-			}
 
-			//通过硬切区域后恢复正常循迹
-			if (get_angle() > 160)
-				i = 3;
-			else
-				i = 1;
-			
-			//循迹
-			position_control();
+		//循迹 OD 超过 5000 脉冲后，连续检测到 2 次全白进入下一状态
+		if (odometry_sum > 5000)
+		{
+			if (tracing_data_O == 255 && step < 2)
+			{
+				step++;
+			}
+			else if (tracing_data_O != 255)
+			{
+				step = 0;
+			}
+		}
+		else
+		{
+			step = 0;
 		}
 
-			//刹车
+		if ((odometry_sum > 5000) && (step >= 2))
+		{
 			stop_motor();
-
-			//循迹pid初始化
 			tracing_pid_init();
-
-			//里程数清零
 			odometry_sum = 0;
-
-			//响铃
-			remind_flag = 1; 
-
-			//进入问题3的下一个状态
+			step = 0;
+			remind_flag = 1;
 			State_Machine.Q3_State = Q3_STATE_7;
+		}
+		else
+		{
+			i = 3;
+			position_control();
+		}
 	}
-
-	//任务结束
+//任务结束
 	else
 	{
 		//退出当前题目
@@ -489,7 +425,6 @@ void Question_Task_3(void)
 		q3_first_flag = 0;
 	}
 }
-
 
 void Question_Task_4(void)
 {
@@ -526,10 +461,10 @@ void Question_Task_4(void)
 	if(State_Machine.Q3_State == Q3_STATE_1)
 	{
 		//定点转到斜切目标角度
-		target_angle = -36;
+		target_angle = -30;
 
 		//退出条件：满足目标角度（误差1°）
-		while (!(get_angle() >= -36.5 && get_angle() <= -35.5)) 
+		while (!(get_angle() >= -33.5 && get_angle() <= -28.5)) 
 		{
 			//定点转
 			gyro_control(200, target_angle);
@@ -628,10 +563,10 @@ void Question_Task_4(void)
 	else if(State_Machine.Q3_State == Q3_STATE_4)
 	{
 		//定点转到斜切目标角度
-		target_angle = -144;
+		target_angle = -147;
 
 		//退出条件：满足目标角度（误差1°）
-		while (!(get_angle() >= -144.5 && get_angle() <= -143.5)) 
+		while (!(get_angle() >= -149.5 && get_angle() <= -145.5)) 
 		{
 			//定点转
 			gyro_control(200, target_angle);
