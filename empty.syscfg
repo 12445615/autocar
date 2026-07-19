@@ -9,6 +9,8 @@
 /**
  * Import the modules used in this configuration.
  */
+const CAPTURE = scripting.addModule("/ti/driverlib/CAPTURE", {}, false);
+const CAPTURE1 = CAPTURE.addInstance();
 const GPIO    = scripting.addModule("/ti/driverlib/GPIO", {}, false);
 const GPIO1   = GPIO.addInstance();
 const GPIO2   = GPIO.addInstance();
@@ -18,6 +20,7 @@ const GPIO5   = GPIO.addInstance();
 const GPIO6   = GPIO.addInstance();
 const GPIO7   = GPIO.addInstance();
 const GPIO8   = GPIO.addInstance();
+const GPIO9   = GPIO.addInstance();
 const PWM     = scripting.addModule("/ti/driverlib/PWM", {}, false);
 const PWM1    = PWM.addInstance();
 const SPI     = scripting.addModule("/ti/driverlib/SPI", {}, false);
@@ -70,6 +73,17 @@ GPIO1.associatedPins[1].initialValue = "SET";
 GPIO1.associatedPins[1].ioStructure  = "OD";
 
 const Board = scripting.addModule("/ti/driverlib/Board", {}, false);
+
+CAPTURE1.$name                      = "SR04_CAPTURE";
+CAPTURE1.captMode                   = "COMBINED_UP";
+CAPTURE1.timerStartTimer            = true;
+CAPTURE1.ccIndex                    = 1;
+CAPTURE1.interrupts                 = ["CC0_UP","CC1_UP"];
+CAPTURE1.timerPeriod                = "30ms";
+CAPTURE1.timerClkPrescale           = 200;
+CAPTURE1.peripheral.$assign         = "TIMG6";
+CAPTURE1.peripheral.ccp1Pin.$assign = "PB27";
+CAPTURE1.ccp1PinConfig.$name        = "ti_driverlib_gpio_GPIOPinSr04Echo";
 
 GPIO2.$name                               = "ENCODER";
 GPIO2.port                                = "PORTA";
@@ -197,6 +211,12 @@ GPIO8.associatedPins[7].$name       = "PIN_7";
 GPIO8.associatedPins[7].direction   = "INPUT";
 GPIO8.associatedPins[7].pin.$assign = "PB13";
 
+GPIO9.$name                          = "SR04";
+GPIO9.port                           = "PORTB";
+GPIO9.associatedPins[0].$name        = "TRIG";
+GPIO9.associatedPins[0].initialValue = "CLEARED";
+GPIO9.associatedPins[0].assignedPin  = "23";
+
 PWM1.$name                              = "PWM_MOTOR";
 PWM1.timerCount                         = 5000;
 PWM1.timerStartTimer                    = true;
@@ -306,6 +326,7 @@ GPIO5.associatedPins[2].pin.$suggestSolution       = "PB14";
 GPIO6.associatedPins[0].pin.$suggestSolution       = "PB22";
 GPIO7.associatedPins[0].pin.$suggestSolution       = "PB17";
 GPIO8.associatedPins[7].pin.$suggestSolution       = "PB13";
+GPIO9.associatedPins[0].pin.$suggestSolution       = "PB23";
 
 
 

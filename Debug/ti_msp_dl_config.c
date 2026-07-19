@@ -41,6 +41,7 @@
 #include "ti_msp_dl_config.h"
 
 DL_TimerA_backupConfig gPWM_MOTORBackup;
+DL_TimerG_backupConfig gSR04_CAPTUREBackup;
 DL_TimerA_backupConfig gTIMER_TICKBackup;
 DL_SPI_backupConfig gSPI_OLEDBackup;
 
@@ -55,12 +56,14 @@ SYSCONFIG_WEAK void SYSCFG_DL_init(void)
     /* Module-Specific Initializations*/
     SYSCFG_DL_SYSCTL_init();
     SYSCFG_DL_PWM_MOTOR_init();
+    SYSCFG_DL_SR04_CAPTURE_init();
     SYSCFG_DL_TIMER_TICK_init();
     SYSCFG_DL_Tuoluoyi_init();
     SYSCFG_DL_SPI_OLED_init();
     SYSCFG_DL_SYSTICK_init();
     /* Ensure backup structures have no valid state */
 	gPWM_MOTORBackup.backupRdy 	= false;
+	gSR04_CAPTUREBackup.backupRdy 	= false;
 	gTIMER_TICKBackup.backupRdy 	= false;
 
 	gSPI_OLEDBackup.backupRdy 	= false;
@@ -75,6 +78,7 @@ SYSCONFIG_WEAK bool SYSCFG_DL_saveConfiguration(void)
     bool retStatus = true;
 
 	retStatus &= DL_TimerA_saveConfiguration(PWM_MOTOR_INST, &gPWM_MOTORBackup);
+	retStatus &= DL_TimerG_saveConfiguration(SR04_CAPTURE_INST, &gSR04_CAPTUREBackup);
 	retStatus &= DL_TimerA_saveConfiguration(TIMER_TICK_INST, &gTIMER_TICKBackup);
 	retStatus &= DL_SPI_saveConfiguration(SPI_OLED_INST, &gSPI_OLEDBackup);
 
@@ -87,6 +91,7 @@ SYSCONFIG_WEAK bool SYSCFG_DL_restoreConfiguration(void)
     bool retStatus = true;
 
 	retStatus &= DL_TimerA_restoreConfiguration(PWM_MOTOR_INST, &gPWM_MOTORBackup, false);
+	retStatus &= DL_TimerG_restoreConfiguration(SR04_CAPTURE_INST, &gSR04_CAPTUREBackup, false);
 	retStatus &= DL_TimerA_restoreConfiguration(TIMER_TICK_INST, &gTIMER_TICKBackup, false);
 	retStatus &= DL_SPI_restoreConfiguration(SPI_OLED_INST, &gSPI_OLEDBackup);
 
@@ -98,6 +103,7 @@ SYSCONFIG_WEAK void SYSCFG_DL_initPower(void)
     DL_GPIO_reset(GPIOA);
     DL_GPIO_reset(GPIOB);
     DL_TimerA_reset(PWM_MOTOR_INST);
+    DL_TimerG_reset(SR04_CAPTURE_INST);
     DL_TimerA_reset(TIMER_TICK_INST);
     DL_UART_Main_reset(Tuoluoyi_INST);
     DL_SPI_reset(SPI_OLED_INST);
@@ -106,6 +112,7 @@ SYSCONFIG_WEAK void SYSCFG_DL_initPower(void)
     DL_GPIO_enablePower(GPIOA);
     DL_GPIO_enablePower(GPIOB);
     DL_TimerA_enablePower(PWM_MOTOR_INST);
+    DL_TimerG_enablePower(SR04_CAPTURE_INST);
     DL_TimerA_enablePower(TIMER_TICK_INST);
     DL_UART_Main_enablePower(Tuoluoyi_INST);
     DL_SPI_enablePower(SPI_OLED_INST);
@@ -124,6 +131,8 @@ SYSCONFIG_WEAK void SYSCFG_DL_GPIO_init(void)
     DL_GPIO_initPeripheralOutputFunction(GPIO_PWM_MOTOR_C1_IOMUX,GPIO_PWM_MOTOR_C1_IOMUX_FUNC);
     DL_GPIO_enableOutput(GPIO_PWM_MOTOR_C1_PORT, GPIO_PWM_MOTOR_C1_PIN);
 
+    DL_GPIO_initPeripheralInputFunction(GPIO_SR04_CAPTURE_C1_IOMUX,GPIO_SR04_CAPTURE_C1_IOMUX_FUNC);
+
     DL_GPIO_initPeripheralOutputFunction(
         GPIO_Tuoluoyi_IOMUX_TX, GPIO_Tuoluoyi_IOMUX_TX_FUNC);
     DL_GPIO_initPeripheralInputFunction(
@@ -139,6 +148,8 @@ SYSCONFIG_WEAK void SYSCFG_DL_GPIO_init(void)
     DL_GPIO_initDigitalOutput(LED_LED_PIN_IOMUX);
 
     DL_GPIO_initDigitalOutput(REMIND_REMIND_PIN_IOMUX);
+
+    DL_GPIO_initDigitalOutput(SR04_TRIG_IOMUX);
 
     DL_GPIO_initDigitalOutput(TRACKING_IIC_SCL_IOMUX);
 
@@ -249,12 +260,14 @@ SYSCONFIG_WEAK void SYSCFG_DL_GPIO_init(void)
     DL_GPIO_enableInterrupt(GPIOA, ENCODER_E1A_PIN |
 		ENCODER_E2A_PIN);
     DL_GPIO_clearPins(GPIOB, LED_LED_PIN_PIN |
-		REMIND_REMIND_PIN_PIN);
+		REMIND_REMIND_PIN_PIN |
+		SR04_TRIG_PIN);
     DL_GPIO_setPins(GPIOB, OLED_RES_PIN |
 		OLED_DC_PIN |
 		OLED_CS_PIN);
     DL_GPIO_enableOutput(GPIOB, LED_LED_PIN_PIN |
 		REMIND_REMIND_PIN_PIN |
+		SR04_TRIG_PIN |
 		OLED_RES_PIN |
 		OLED_DC_PIN |
 		OLED_CS_PIN);
@@ -350,6 +363,44 @@ SYSCONFIG_WEAK void SYSCFG_DL_PWM_MOTOR_init(void) {
 
 }
 
+
+
+/*
+ * Timer clock configuration to be sourced by BUSCLK /  (80000000 Hz)
+ * timerClkFreq = (timerClkSrc / (timerClkDivRatio * (timerClkPrescale + 1)))
+ *   400000 Hz = 80000000 Hz / (1 * (199 + 1))
+ */
+static const DL_TimerG_ClockConfig gSR04_CAPTUREClockConfig = {
+    .clockSel    = DL_TIMER_CLOCK_BUSCLK,
+    .divideRatio = DL_TIMER_CLOCK_DIVIDE_1,
+    .prescale = 199U
+};
+
+/*
+ * Timer load value (where the counter starts from) is calculated as (timerPeriod * timerClockFreq) - 1
+ * SR04_CAPTURE_INST_LOAD_VALUE = (30ms * 400000 Hz) - 1
+ */
+static const DL_TimerG_CaptureCombinedConfig gSR04_CAPTURECaptureConfig = {
+    .captureMode    = DL_TIMER_CAPTURE_COMBINED_MODE_PULSE_WIDTH_AND_PERIOD_UP,
+    .period         = SR04_CAPTURE_INST_LOAD_VALUE,
+    .startTimer     = DL_TIMER_START,
+    .inputChan      = DL_TIMER_INPUT_CHAN_1,
+    .inputInvMode   = DL_TIMER_CC_INPUT_INV_NOINVERT,
+};
+
+SYSCONFIG_WEAK void SYSCFG_DL_SR04_CAPTURE_init(void) {
+
+    DL_TimerG_setClockConfig(SR04_CAPTURE_INST,
+        (DL_TimerG_ClockConfig *) &gSR04_CAPTUREClockConfig);
+
+    DL_TimerG_initCaptureCombinedMode(SR04_CAPTURE_INST,
+        (DL_TimerG_CaptureCombinedConfig *) &gSR04_CAPTURECaptureConfig);
+    DL_TimerG_enableInterrupt(SR04_CAPTURE_INST , DL_TIMERG_INTERRUPT_CC0_UP_EVENT |
+		DL_TIMERG_INTERRUPT_CC1_UP_EVENT);
+
+    DL_TimerG_enableClock(SR04_CAPTURE_INST);
+
+}
 
 
 /*

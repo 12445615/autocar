@@ -102,6 +102,21 @@ extern "C" {
 
 
 
+/* Defines for SR04_CAPTURE */
+#define SR04_CAPTURE_INST                                                (TIMG6)
+#define SR04_CAPTURE_INST_IRQHandler                            TIMG6_IRQHandler
+#define SR04_CAPTURE_INST_INT_IRQN                              (TIMG6_INT_IRQn)
+#define SR04_CAPTURE_INST_LOAD_VALUE                                    (11999U)
+/* GPIO defines for channel 1 */
+#define GPIO_SR04_CAPTURE_C1_PORT                                          GPIOB
+#define GPIO_SR04_CAPTURE_C1_PIN                                  DL_GPIO_PIN_27
+#define GPIO_SR04_CAPTURE_C1_IOMUX                               (IOMUX_PINCM58)
+#define GPIO_SR04_CAPTURE_C1_IOMUX_FUNC              IOMUX_PINCM58_PF_TIMG6_CCP1
+
+
+
+
+
 /* Defines for TIMER_TICK */
 #define TIMER_TICK_INST                                                  (TIMA0)
 #define TIMER_TICK_INST_IRQHandler                              TIMA0_IRQHandler
@@ -162,6 +177,12 @@ extern "C" {
 /* Defines for REMIND_PIN: GPIOB.17 with pinCMx 43 on package pin 14 */
 #define REMIND_REMIND_PIN_PIN                                   (DL_GPIO_PIN_17)
 #define REMIND_REMIND_PIN_IOMUX                                  (IOMUX_PINCM43)
+/* Port definition for Pin Group SR04 */
+#define SR04_PORT                                                        (GPIOB)
+
+/* Defines for TRIG: GPIOB.23 with pinCMx 51 on package pin 22 */
+#define SR04_TRIG_PIN                                           (DL_GPIO_PIN_23)
+#define SR04_TRIG_IOMUX                                          (IOMUX_PINCM51)
 /* Port definition for Pin Group TRACKING_IIC */
 #define TRACKING_IIC_PORT                                                (GPIOA)
 
@@ -279,6 +300,7 @@ void SYSCFG_DL_initPower(void);
 void SYSCFG_DL_GPIO_init(void);
 void SYSCFG_DL_SYSCTL_init(void);
 void SYSCFG_DL_PWM_MOTOR_init(void);
+void SYSCFG_DL_SR04_CAPTURE_init(void);
 void SYSCFG_DL_TIMER_TICK_init(void);
 void SYSCFG_DL_Tuoluoyi_init(void);
 void SYSCFG_DL_SPI_OLED_init(void);
