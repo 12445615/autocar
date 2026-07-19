@@ -99,3 +99,73 @@ void sr04_filter_invalidate(Sr04Filter *filter)
 {
     filter->valid = false;
 }
+
+uint32_t sr04_capture_delta_ticks(
+    uint32_t rising, uint32_t falling, uint32_t period_ticks)
+{
+    if (falling >= rising) {
+        return falling - rising;
+    }
+
+    return (period_ticks - rising) + falling;
+}
+
+void sr04_capture_state_init(volatile Sr04CaptureState *state)
+{
+    state->rising = 0U;
+    state->falling = 0U;
+    state->armed = false;
+    state->rising_seen = false;
+    state->ready = false;
+}
+
+void sr04_capture_arm(volatile Sr04CaptureState *state)
+{
+    state->rising_seen = false;
+    state->ready = false;
+    state->armed = true;
+}
+
+void sr04_capture_disarm(volatile Sr04CaptureState *state)
+{
+    state->armed = false;
+    state->rising_seen = false;
+    state->ready = false;
+}
+
+void sr04_capture_on_rise(
+    volatile Sr04CaptureState *state, uint32_t capture)
+{
+    if (!state->armed) {
+        return;
+    }
+
+    state->rising = capture;
+    state->rising_seen = true;
+}
+
+void sr04_capture_on_fall(
+    volatile Sr04CaptureState *state, uint32_t capture)
+{
+    if (!state->armed || !state->rising_seen) {
+        return;
+    }
+
+    state->falling = capture;
+    state->rising_seen = false;
+    state->armed = false;
+    state->ready = true;
+}
+
+bool sr04_capture_take(volatile Sr04CaptureState *state,
+    uint32_t *rising, uint32_t *falling)
+{
+    if (!state->ready) {
+        return false;
+    }
+
+    *rising = state->rising;
+    *falling = state->falling;
+    state->ready = false;
+    return true;
+}

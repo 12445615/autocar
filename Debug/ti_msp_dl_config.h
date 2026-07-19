@@ -106,7 +106,7 @@ extern "C" {
 #define SR04_CAPTURE_INST                                                (TIMG6)
 #define SR04_CAPTURE_INST_IRQHandler                            TIMG6_IRQHandler
 #define SR04_CAPTURE_INST_INT_IRQN                              (TIMG6_INT_IRQn)
-#define SR04_CAPTURE_INST_LOAD_VALUE                                    (11999U)
+#define SR04_CAPTURE_INST_LOAD_VALUE                                    (19999U)
 /* GPIO defines for channel 1 */
 #define GPIO_SR04_CAPTURE_C1_PORT                                          GPIOB
 #define GPIO_SR04_CAPTURE_C1_PIN                                  DL_GPIO_PIN_27

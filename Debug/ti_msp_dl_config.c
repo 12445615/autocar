@@ -378,7 +378,7 @@ static const DL_TimerG_ClockConfig gSR04_CAPTUREClockConfig = {
 
 /*
  * Timer load value (where the counter starts from) is calculated as (timerPeriod * timerClockFreq) - 1
- * SR04_CAPTURE_INST_LOAD_VALUE = (30ms * 400000 Hz) - 1
+ * SR04_CAPTURE_INST_LOAD_VALUE = (50ms * 400000 Hz) - 1
  */
 static const DL_TimerG_CaptureCombinedConfig gSR04_CAPTURECaptureConfig = {
     .captureMode    = DL_TIMER_CAPTURE_COMBINED_MODE_PULSE_WIDTH_AND_PERIOD_UP,
