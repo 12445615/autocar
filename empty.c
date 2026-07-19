@@ -38,6 +38,7 @@ int main(void)
 
     jy901s_init();
     encoder_init();
+    sr04_init();
     stop_motor();
     timer_init();
     user_button_init();
@@ -52,6 +53,7 @@ int main(void)
     while (1)
     {
         system_time++;
+        sr04_process(tracing_update_count);
 
         if(key_1_flag)
         {
@@ -112,21 +114,23 @@ int main(void)
         {
             int angle_x10;
             int angle_abs_x10;
-            int target_x10;
             int error_x10;
+            int distance_x10 = 0;
             char angle_sign;
-            char target_sign;
             char error_sign;
+            float distance_cm = 0.0f;
+            bool distance_valid;
             int display_q_state = 0;
 
             gyro_angle = get_angle();
             angle_x10 = (int)((gyro_angle >= 0.0f) ? (gyro_angle * 10.0f + 0.5f) : (gyro_angle * 10.0f - 0.5f));
-            target_x10 = (int)((target_angle >= 0.0f) ? (target_angle * 10.0f + 0.5f) : (target_angle * 10.0f - 0.5f));
             error_x10 = (int)((angle_pid.error >= 0.0f) ? (angle_pid.error * 10.0f + 0.5f) : (angle_pid.error * 10.0f - 0.5f));
             angle_sign = (angle_x10 < 0) ? '-' : '+';
-            target_sign = (target_x10 < 0) ? '-' : '+';
             error_sign = (error_x10 < 0) ? '-' : '+';
             angle_abs_x10 = (angle_x10 < 0) ? -angle_x10 : angle_x10;
+            distance_valid = sr04_get_distance_cm(&distance_cm);
+            if (distance_valid)
+                distance_x10 = (int)(distance_cm * 10.0f + 0.5f);
             if (State_Machine.Main_State == QUESTION_1)
                 display_q_state = State_Machine.Q1_State;
             else if (State_Machine.Main_State == QUESTION_2)
@@ -136,9 +140,16 @@ int main(void)
             else if (State_Machine.Main_State == QUESTION_4)
                 display_q_state = State_Machine.Q4_State;
 
-            sprintf(buff, "TG=%c%d.%d AG=%c%d.%d ",
-                    target_sign, (target_x10 < 0 ? -target_x10 : target_x10) / 10, (target_x10 < 0 ? -target_x10 : target_x10) % 10,
-                    angle_sign, angle_abs_x10 / 10, angle_abs_x10 % 10);
+            if (distance_valid) {
+                sprintf(buff, "D=%3d.%dcm AG=%c%d.%d ",
+                        distance_x10 / 10, distance_x10 % 10,
+                        angle_sign, angle_abs_x10 / 10,
+                        angle_abs_x10 % 10);
+            } else {
+                sprintf(buff, "D=---.-cm AG=%c%d.%d ",
+                        angle_sign, angle_abs_x10 / 10,
+                        angle_abs_x10 % 10);
+            }
             OLED_ShowString(0, 0, (uint8_t *)buff, 12, 1);
 
             sprintf(buff, "ER=%c%d.%d OUT=%d ",

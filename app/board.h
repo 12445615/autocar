@@ -16,6 +16,7 @@
 #include "hw_oled.h"//OLED
 #include "hw_remind.h"//声光模块
 #include "hw_key.h"//按键模块
+#include "hw_sr04.h"//超声波测距
 
 //中间层
 #include "mid_timer.h"//定时器
