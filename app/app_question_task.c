@@ -16,7 +16,7 @@
 #define  Q3_STATE_7   7
 
 #define  Q4_TRACE_SEARCH_PULSE   93000
-#define  Q4_LEFT_SEARCH_PWM      350
+#define  Q4_LEFT_SEARCH_PWM      340
 #define  Q4_RIGHT_SEARCH_PWM     350
 
 //状态机结构体
@@ -64,6 +64,7 @@ void State_Machine_init(void)
 	State_Machine.Q3_State = STOP_STATE;
 	State_Machine.Q4_State = STOP_STATE;
 }
+
 
 //任务1
 void Question_Task_1(void)

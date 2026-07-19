@@ -1,33 +1,64 @@
-﻿#include "board.h"
+#include "board.h"
 
 #define SPEED_TEST_TARGET 400
 #define SPEED_BASE_PWM 1400
 
-static PID left_speed_pid;
-static PID right_speed_pid;
-static int test_left_pwm = 0;
-static int test_right_pwm = 0;
-static int left_actual_speed = 0;
-static int right_actual_speed = 0;
+static PID straight_left_speed_pid;
+static PID straight_right_speed_pid;
+static PID straight_angle_pid;
+
+static int straight_left_speed_pwm = 0;
+static int straight_right_speed_pwm = 0;
+static int straight_left_actual_speed = 0;
+static int straight_right_actual_speed = 0;
+static int straight_angle_pid_pwm = 0;
+static int straight_left_pwm = 0;
+static int straight_right_pwm = 0;
+
 static float gyro_angle = 0.0f;
+static float straight_current_angle = 0.0f;
+static float straight_target_angle = 0.0f;
+static float straight_angle_error = 0.0f;
+
 static uint32_t last_pid_update_count = 0;
 static int last_key_pressed = 0;
 
-static void speed_pid_straight_init(void)
+static void speed_angle_straight_init(void)
 {
-    pid_init(&left_speed_pid, 3, 0.2f, 0, 300, 700, SPEED_TEST_TARGET);
-    pid_init(&right_speed_pid, 3, 0.2f, 0, 300, 700, SPEED_TEST_TARGET);
+    pid_init(&straight_left_speed_pid, 1.997f, 0.2f, 0.5f, 300, 700, SPEED_TEST_TARGET);
+    pid_init(&straight_right_speed_pid, 2.0f, 0.2f, 0.5f, 300, 700, SPEED_TEST_TARGET);
+    pid_init(&straight_angle_pid, 50.0f, 0.0f, 10.0f, 0, 1400, 0);
+
+    straight_target_angle = get_angle();
+    straight_angle_pid.error = 0.0f;
+    straight_angle_pid.lastError = 0.0f;
+    straight_angle_pid.output = 0.0f;
+    straight_angle_pid.change_i = 0.0f;
 }
 
-static void speed_pid_straight_run(void)
+static void speed_angle_straight_run(void)
 {
-    left_actual_speed = get_left_encoder();
-    right_actual_speed = get_right_encoder();
+    if (last_pid_update_count == encoder_update_count) {
+        return;
+    }
+    last_pid_update_count = encoder_update_count;
 
-    test_left_pwm = SPEED_BASE_PWM + (int)pid_calc(&left_speed_pid, SPEED_TEST_TARGET, left_actual_speed);
-    test_right_pwm = SPEED_BASE_PWM + (int)pid_calc(&right_speed_pid, SPEED_TEST_TARGET, right_actual_speed);
+    straight_left_actual_speed = get_left_encoder();
+    straight_right_actual_speed = get_right_encoder();
 
-    set_all_motor(test_left_pwm, test_right_pwm);
+    straight_left_speed_pwm = SPEED_BASE_PWM + (int)pid_calc(&straight_left_speed_pid, SPEED_TEST_TARGET, straight_left_actual_speed) - 30;
+    straight_right_speed_pwm = SPEED_BASE_PWM + (int)pid_calc(&straight_right_speed_pid, SPEED_TEST_TARGET, straight_right_actual_speed) + 30;
+
+    straight_current_angle = get_angle();
+    straight_angle_pid_pwm = (int)pid_gyro_calc(&straight_angle_pid, straight_target_angle, straight_current_angle);
+    straight_angle_error = straight_angle_pid.error;
+
+    straight_left_pwm = straight_left_speed_pwm - straight_angle_pid_pwm;
+    straight_right_pwm = straight_right_speed_pwm + straight_angle_pid_pwm;
+
+    set_all_motor(straight_left_pwm, straight_right_pwm);
+    if(odometry_sum>=77746)
+    State_Machine.Main_State=STOP_STATE;
 }
 
 int main(void)
@@ -48,10 +79,10 @@ int main(void)
     OLED_Clear();
 
     State_Machine_init();
-    //speed_pid_straight_init();
+    speed_angle_straight_init();
 
     while (1)
-    {
+    {  
         system_time++;
         sr04_process(tracing_update_count);
 
@@ -88,10 +119,12 @@ int main(void)
         {
             case STOP_STATE:
                 stop_motor();
+                //speed_angle_straight_run();
                 break;
 
             case QUESTION_1:
-                Question_Task_1();
+                //Question_Task_1();
+                speed_angle_straight_run();
                 break;
 
             case QUESTION_2:
@@ -116,6 +149,8 @@ int main(void)
             int angle_abs_x10;
             int error_x10;
             int distance_x10 = 0;
+            int display_angle_pwm = 0;
+            float display_angle_error = 0.0f;
             char angle_sign;
             char error_sign;
             float distance_cm = 0.0f;
@@ -123,8 +158,10 @@ int main(void)
             int display_q_state = 0;
 
             gyro_angle = get_angle();
+            display_angle_error = straight_angle_error;
+            display_angle_pwm = straight_angle_pid_pwm;
             angle_x10 = (int)((gyro_angle >= 0.0f) ? (gyro_angle * 10.0f + 0.5f) : (gyro_angle * 10.0f - 0.5f));
-            error_x10 = (int)((angle_pid.error >= 0.0f) ? (angle_pid.error * 10.0f + 0.5f) : (angle_pid.error * 10.0f - 0.5f));
+            error_x10 = (int)((display_angle_error >= 0.0f) ? (display_angle_error * 10.0f + 0.5f) : (display_angle_error * 10.0f - 0.5f));
             angle_sign = (angle_x10 < 0) ? '-' : '+';
             error_sign = (error_x10 < 0) ? '-' : '+';
             angle_abs_x10 = (angle_x10 < 0) ? -angle_x10 : angle_x10;
@@ -154,13 +191,13 @@ int main(void)
 
             sprintf(buff, "ER=%c%d.%d OUT=%d ",
                     error_sign, (error_x10 < 0 ? -error_x10 : error_x10) / 10, (error_x10 < 0 ? -error_x10 : error_x10) % 10,
-                    angle_pid_pwm);
+                    display_angle_pwm);
             OLED_ShowString(0, 16, (uint8_t *)buff, 12, 1);
 
-            sprintf(buff, "OD=%d W=%d", odometry_sum, step);
+            sprintf(buff, "OD=%d", odometry_sum);
             OLED_ShowString(0, 32, (uint8_t *)buff, 12, 1);
 
-            sprintf(buff, "VL=%d VR=%d S=%dQ=%d", left_actual_speed, right_actual_speed, State_Machine.Main_State, display_q_state);
+            sprintf(buff, "VL=%d VR=%d S=%dQ=%d", straight_left_actual_speed, straight_right_actual_speed, State_Machine.Main_State, display_q_state);
             OLED_ShowString(0, 48, (uint8_t *)buff, 12, 1);
 
             OLED_Refresh();
