@@ -1,6 +1,7 @@
 ﻿#include "mid_timer.h"
 #include "hw_encoder.h"
 #include "hw_tracing.h"
+#include "hw_imu660rb.h"
 #include "mid_button.h"
 #include "app_sys_mode.h"
 
@@ -48,8 +49,11 @@ void Timer_IRQHandler(void)
         get_tracing_data(TRACING_ADDRESS);
         tracing_update_count++;//直接把循迹读取放在定时器里面这样每个任务都可以直接读取
 
+        imu660rb_update_20ms();
+
         if (get_task_status() == TASK_ENABLE) {
             flex_button_scan();
         }
     }
 }
+

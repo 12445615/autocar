@@ -1,4 +1,4 @@
-/**
+﻿/**
  * These arguments were used when this file was generated. They will be automatically applied on subsequent loads
  * via the GUI or CLI. Run CLI with '--help' for additional information on how to override these arguments.
  * @cliArgs --device "MSPM0G350X" --part "Default" --package "LQFP-64(PM)" --product "mspm0_sdk@2.05.01.01"
@@ -330,3 +330,6 @@ GPIO6.associatedPins[0].pin.$suggestSolution       = "PB22";
 GPIO7.associatedPins[0].pin.$suggestSolution       = "PB17";
 I2C1.peripheral.$suggestSolution                   = "I2C1";
 UART2.peripheral.$suggestSolution                  = "UART1";
+
+
+

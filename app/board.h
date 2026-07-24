@@ -8,6 +8,7 @@
 
 //纭欢灞?
 #include "hw_jy901s.h"//闄€铻轰华
+#include "hw_imu660rb.h"//IMU660RB陀螺仪
 // #include "hw_lcd.h"//LCD
 // #include "hw_ble.h"//钃濈墮妯″潡
 #include "hw_motor.h"//鐢垫満
@@ -41,4 +42,5 @@ extern volatile uint16_t vision_x_1;
 extern volatile uint8_t vision_number_2;
 extern volatile uint16_t vision_x_2;
 extern volatile uint32_t vision_update_count;
+
 

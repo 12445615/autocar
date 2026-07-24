@@ -72,6 +72,7 @@ int main(void)
     SYSCFG_DL_init();
 
     jy901s_init();
+    imu660rb_init();
     encoder_init();
     vision_uart_init();
     stop_motor();
@@ -150,21 +151,29 @@ int main(void)
         {
             int angle_x10;
             int angle_abs_x10;
+            int imu660_angle_x10;
+            int imu660_angle_abs_x10;
             int error_x10;
             int display_angle_pwm = 0;
             float display_angle_error = 0.0f;
+            float imu660_display_angle = 0.0f;
             char angle_sign;
+            char imu660_angle_sign;
             char error_sign;
             int display_q_state = 0;
 
             gyro_angle = get_angle();
+            imu660_display_angle = get_660angle();
             display_angle_error = straight_angle_error;
             display_angle_pwm = straight_angle_pid_pwm;
             angle_x10 = (int)((gyro_angle >= 0.0f) ? (gyro_angle * 10.0f + 0.5f) : (gyro_angle * 10.0f - 0.5f));
+            imu660_angle_x10 = (int)((imu660_display_angle >= 0.0f) ? (imu660_display_angle * 10.0f + 0.5f) : (imu660_display_angle * 10.0f - 0.5f));
             error_x10 = (int)((display_angle_error >= 0.0f) ? (display_angle_error * 10.0f + 0.5f) : (display_angle_error * 10.0f - 0.5f));
             angle_sign = (angle_x10 < 0) ? '-' : '+';
+            imu660_angle_sign = (imu660_angle_x10 < 0) ? '-' : '+';
             error_sign = (error_x10 < 0) ? '-' : '+';
             angle_abs_x10 = (angle_x10 < 0) ? -angle_x10 : angle_x10;
+            imu660_angle_abs_x10 = (imu660_angle_x10 < 0) ? -imu660_angle_x10 : imu660_angle_x10;
             if (State_Machine.Main_State == QUESTION_1)
                 display_q_state = State_Machine.Q1_State;
             else if (State_Machine.Main_State == QUESTION_2)
@@ -173,9 +182,11 @@ int main(void)
                 display_q_state = State_Machine.Q3_State;
             else if (State_Machine.Main_State == QUESTION_4)
                 display_q_state = State_Machine.Q4_State;
-            sprintf(buff, "AG=%c%d.%d ",
+            sprintf(buff, "AG=%c%d.%d 6=%c%d.%d ",
                     angle_sign, angle_abs_x10 / 10,
-                    angle_abs_x10 % 10);
+                    angle_abs_x10 % 10,
+                    imu660_angle_sign, imu660_angle_abs_x10 / 10,
+                    imu660_angle_abs_x10 % 10);
             OLED_ShowString(0, 0, (uint8_t *)buff, 12, 1);
 
             sprintf(buff, "why=%d OUT=%d ",
@@ -193,6 +204,9 @@ int main(void)
         }
     }
 }
+
+
+
 
 
 
