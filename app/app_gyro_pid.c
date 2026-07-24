@@ -7,7 +7,7 @@ PID gyro_pid;
 //角度pid初始化
 void gyro_pid_init(void)
 {
-    pid_init(&gyro_pid, 50, 0, 20, 0, 4999,0);
+    pid_init(&gyro_pid, 28, 0, 10, 0, 2500,0);
 }
 
 PID* get_gyro_pid(void)

@@ -1,6 +1,6 @@
 #include "mid_remind.h"
 #include "hw_remind.h"
-
+//蜂鸣器
 volatile  bool remind_flag = 0;
 
 //滴答定时器中断服务函数

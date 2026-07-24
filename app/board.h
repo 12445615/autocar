@@ -1,37 +1,44 @@
-//芯片头文件
+﻿//鑺墖澶存枃浠?
 #ifndef	__BOARD_H__
 #define __BOARD_H__
 #endif
 
-#include "ti_msp_dl_config.h" //TI库
-#include <stdio.h>//printf函数库
+#include "ti_msp_dl_config.h" //TI搴?
+#include <stdio.h>//printf鍑芥暟搴?
 
-//硬件层
-#include "hw_jy901s.h"//陀螺仪
+//纭欢灞?
+#include "hw_jy901s.h"//闄€铻轰华
 // #include "hw_lcd.h"//LCD
-// #include "hw_ble.h"//蓝牙模块
-#include "hw_motor.h"//电机
-#include "hw_encoder.h"//编码器
-#include "hw_tracing.h"//循迹模块
+// #include "hw_ble.h"//钃濈墮妯″潡
+#include "hw_motor.h"//鐢垫満
+#include "hw_encoder.h"//缂栫爜鍣?
+#include "hw_tracing.h"//寰抗妯″潡
 #include "hw_oled.h"//OLED
-#include "hw_remind.h"//声光模块
-#include "hw_key.h"//按键模块
-#include "hw_sr04.h"//超声波测距
+#include "hw_remind.h"//澹板厜妯″潡
+#include "hw_key.h"//鎸夐敭妯″潡
+#include "hw_vision_uart.h"//视觉串口
 
-//中间层
-#include "mid_timer.h"//定时器
-#include "mid_button.h"//按键库（消抖）
-#include "mid_remind.h"//滴答定时器触发的声光任务
-#include "mid_pid.h"//位置式pid计算
-#include "mid_incremental_pid.h"//增量式pid计算
+//涓棿灞?
+#include "mid_timer.h"//瀹氭椂鍣?
+#include "mid_button.h"//鎸夐敭搴擄紙娑堟姈锛?
+#include "mid_remind.h"//婊寸瓟瀹氭椂鍣ㄨЕ鍙戠殑澹板厜浠诲姟
+#include "mid_pid.h"//浣嶇疆寮弍id璁＄畻
+#include "mid_incremental_pid.h"//澧為噺寮弍id璁＄畻
 
-//应用层
-#include "app_key_task.h"//按键任务
-#include "app_question_task.h"//任务状态机
-#include "app_position_pid.h"//循迹pid
-#include "app_angle_control.h"//角度pid
-#include "app_speed_pid.h"//定速pid
-#include "app_distance_pid.h"//定距pid
-#include "app_gyro_pid.h"//定点转pid
-#include "app_sys_mode.h"//pid调节状态机
-#include "app_ui.h"//pid调节ui界面
+//搴旂敤灞?
+#include "app_key_task.h"//鎸夐敭浠诲姟
+#include "app_question_task.h"//浠诲姟鐘舵€佹満
+#include "app_position_pid.h"//寰抗pid
+#include "app_angle_control.h"//瑙掑害pid
+#include "app_speed_pid.h"//瀹氶€焢id
+#include "app_distance_pid.h"//瀹氳窛pid
+#include "app_gyro_pid.h"//瀹氱偣杞琾id
+#include "app_sys_mode.h"//pid璋冭妭鐘舵€佹満
+#include "app_ui.h"//pid璋冭妭ui鐣岄潰
+extern volatile uint8_t vision_target_count;
+extern volatile uint8_t vision_number_1;
+extern volatile uint16_t vision_x_1;
+extern volatile uint8_t vision_number_2;
+extern volatile uint16_t vision_x_2;
+extern volatile uint32_t vision_update_count;
+

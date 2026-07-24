@@ -9,7 +9,7 @@ int i;//循迹状态标志位（0：全部向左转; 1：全部向右转; 3：�
 //循迹pid初始化
 void tracing_pid_init(void)
 {
-    pid_init(&tracing_pid, 120, 0, 30, 0, 4999, 0);
+    pid_init(&tracing_pid, 50, 0, 15, 0, 4999, 0);
 }
 
 //循迹pid数据读取
@@ -45,6 +45,14 @@ void track_Set_PWM(int pwm_value)
 
 void position_control(void)
 {
+	static unsigned int last_trace_update_count = 0;
+
+	if (last_trace_update_count == tracing_update_count)
+	{
+		return;
+	}
+	last_trace_update_count = tracing_update_count;
+
 	new_error = tracing_Digital();
 	if (i == 0)
 	{

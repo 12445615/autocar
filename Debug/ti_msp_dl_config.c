@@ -41,7 +41,6 @@
 #include "ti_msp_dl_config.h"
 
 DL_TimerA_backupConfig gPWM_MOTORBackup;
-DL_TimerG_backupConfig gSR04_CAPTUREBackup;
 DL_TimerA_backupConfig gTIMER_TICKBackup;
 DL_SPI_backupConfig gSPI_OLEDBackup;
 
@@ -56,14 +55,14 @@ SYSCONFIG_WEAK void SYSCFG_DL_init(void)
     /* Module-Specific Initializations*/
     SYSCFG_DL_SYSCTL_init();
     SYSCFG_DL_PWM_MOTOR_init();
-    SYSCFG_DL_SR04_CAPTURE_init();
     SYSCFG_DL_TIMER_TICK_init();
+    SYSCFG_DL_I2C_0_init();
     SYSCFG_DL_Tuoluoyi_init();
+    SYSCFG_DL_lora_init();
     SYSCFG_DL_SPI_OLED_init();
     SYSCFG_DL_SYSTICK_init();
     /* Ensure backup structures have no valid state */
 	gPWM_MOTORBackup.backupRdy 	= false;
-	gSR04_CAPTUREBackup.backupRdy 	= false;
 	gTIMER_TICKBackup.backupRdy 	= false;
 
 	gSPI_OLEDBackup.backupRdy 	= false;
@@ -78,7 +77,6 @@ SYSCONFIG_WEAK bool SYSCFG_DL_saveConfiguration(void)
     bool retStatus = true;
 
 	retStatus &= DL_TimerA_saveConfiguration(PWM_MOTOR_INST, &gPWM_MOTORBackup);
-	retStatus &= DL_TimerG_saveConfiguration(SR04_CAPTURE_INST, &gSR04_CAPTUREBackup);
 	retStatus &= DL_TimerA_saveConfiguration(TIMER_TICK_INST, &gTIMER_TICKBackup);
 	retStatus &= DL_SPI_saveConfiguration(SPI_OLED_INST, &gSPI_OLEDBackup);
 
@@ -91,7 +89,6 @@ SYSCONFIG_WEAK bool SYSCFG_DL_restoreConfiguration(void)
     bool retStatus = true;
 
 	retStatus &= DL_TimerA_restoreConfiguration(PWM_MOTOR_INST, &gPWM_MOTORBackup, false);
-	retStatus &= DL_TimerG_restoreConfiguration(SR04_CAPTURE_INST, &gSR04_CAPTUREBackup, false);
 	retStatus &= DL_TimerA_restoreConfiguration(TIMER_TICK_INST, &gTIMER_TICKBackup, false);
 	retStatus &= DL_SPI_restoreConfiguration(SPI_OLED_INST, &gSPI_OLEDBackup);
 
@@ -103,18 +100,20 @@ SYSCONFIG_WEAK void SYSCFG_DL_initPower(void)
     DL_GPIO_reset(GPIOA);
     DL_GPIO_reset(GPIOB);
     DL_TimerA_reset(PWM_MOTOR_INST);
-    DL_TimerG_reset(SR04_CAPTURE_INST);
     DL_TimerA_reset(TIMER_TICK_INST);
+    DL_I2C_reset(I2C_0_INST);
     DL_UART_Main_reset(Tuoluoyi_INST);
+    DL_UART_Main_reset(lora_INST);
     DL_SPI_reset(SPI_OLED_INST);
 
 
     DL_GPIO_enablePower(GPIOA);
     DL_GPIO_enablePower(GPIOB);
     DL_TimerA_enablePower(PWM_MOTOR_INST);
-    DL_TimerG_enablePower(SR04_CAPTURE_INST);
     DL_TimerA_enablePower(TIMER_TICK_INST);
+    DL_I2C_enablePower(I2C_0_INST);
     DL_UART_Main_enablePower(Tuoluoyi_INST);
+    DL_UART_Main_enablePower(lora_INST);
     DL_SPI_enablePower(SPI_OLED_INST);
 
     delay_cycles(POWER_STARTUP_DELAY);
@@ -131,12 +130,25 @@ SYSCONFIG_WEAK void SYSCFG_DL_GPIO_init(void)
     DL_GPIO_initPeripheralOutputFunction(GPIO_PWM_MOTOR_C1_IOMUX,GPIO_PWM_MOTOR_C1_IOMUX_FUNC);
     DL_GPIO_enableOutput(GPIO_PWM_MOTOR_C1_PORT, GPIO_PWM_MOTOR_C1_PIN);
 
-    DL_GPIO_initPeripheralInputFunction(GPIO_SR04_CAPTURE_C1_IOMUX,GPIO_SR04_CAPTURE_C1_IOMUX_FUNC);
+    DL_GPIO_initPeripheralInputFunctionFeatures(GPIO_I2C_0_IOMUX_SDA,
+        GPIO_I2C_0_IOMUX_SDA_FUNC, DL_GPIO_INVERSION_DISABLE,
+        DL_GPIO_RESISTOR_NONE, DL_GPIO_HYSTERESIS_DISABLE,
+        DL_GPIO_WAKEUP_DISABLE);
+    DL_GPIO_initPeripheralInputFunctionFeatures(GPIO_I2C_0_IOMUX_SCL,
+        GPIO_I2C_0_IOMUX_SCL_FUNC, DL_GPIO_INVERSION_DISABLE,
+        DL_GPIO_RESISTOR_NONE, DL_GPIO_HYSTERESIS_DISABLE,
+        DL_GPIO_WAKEUP_DISABLE);
+    DL_GPIO_enableHiZ(GPIO_I2C_0_IOMUX_SDA);
+    DL_GPIO_enableHiZ(GPIO_I2C_0_IOMUX_SCL);
 
     DL_GPIO_initPeripheralOutputFunction(
         GPIO_Tuoluoyi_IOMUX_TX, GPIO_Tuoluoyi_IOMUX_TX_FUNC);
     DL_GPIO_initPeripheralInputFunction(
         GPIO_Tuoluoyi_IOMUX_RX, GPIO_Tuoluoyi_IOMUX_RX_FUNC);
+    DL_GPIO_initPeripheralOutputFunction(
+        GPIO_lora_IOMUX_TX, GPIO_lora_IOMUX_TX_FUNC);
+    DL_GPIO_initPeripheralInputFunction(
+        GPIO_lora_IOMUX_RX, GPIO_lora_IOMUX_RX_FUNC);
 
     DL_GPIO_initPeripheralOutputFunction(
         GPIO_SPI_OLED_IOMUX_SCLK, GPIO_SPI_OLED_IOMUX_SCLK_FUNC);
@@ -148,8 +160,6 @@ SYSCONFIG_WEAK void SYSCFG_DL_GPIO_init(void)
     DL_GPIO_initDigitalOutput(LED_LED_PIN_IOMUX);
 
     DL_GPIO_initDigitalOutput(REMIND_REMIND_PIN_IOMUX);
-
-    DL_GPIO_initDigitalOutput(SR04_TRIG_IOMUX);
 
     DL_GPIO_initDigitalOutput(TRACKING_IIC_SCL_IOMUX);
 
@@ -260,14 +270,12 @@ SYSCONFIG_WEAK void SYSCFG_DL_GPIO_init(void)
     DL_GPIO_enableInterrupt(GPIOA, ENCODER_E1A_PIN |
 		ENCODER_E2A_PIN);
     DL_GPIO_clearPins(GPIOB, LED_LED_PIN_PIN |
-		REMIND_REMIND_PIN_PIN |
-		SR04_TRIG_PIN);
+		REMIND_REMIND_PIN_PIN);
     DL_GPIO_setPins(GPIOB, OLED_RES_PIN |
 		OLED_DC_PIN |
 		OLED_CS_PIN);
     DL_GPIO_enableOutput(GPIOB, LED_LED_PIN_PIN |
 		REMIND_REMIND_PIN_PIN |
-		SR04_TRIG_PIN |
 		OLED_RES_PIN |
 		OLED_DC_PIN |
 		OLED_CS_PIN);
@@ -366,44 +374,6 @@ SYSCONFIG_WEAK void SYSCFG_DL_PWM_MOTOR_init(void) {
 
 
 /*
- * Timer clock configuration to be sourced by BUSCLK /  (80000000 Hz)
- * timerClkFreq = (timerClkSrc / (timerClkDivRatio * (timerClkPrescale + 1)))
- *   400000 Hz = 80000000 Hz / (1 * (199 + 1))
- */
-static const DL_TimerG_ClockConfig gSR04_CAPTUREClockConfig = {
-    .clockSel    = DL_TIMER_CLOCK_BUSCLK,
-    .divideRatio = DL_TIMER_CLOCK_DIVIDE_1,
-    .prescale = 199U
-};
-
-/*
- * Timer load value (where the counter starts from) is calculated as (timerPeriod * timerClockFreq) - 1
- * SR04_CAPTURE_INST_LOAD_VALUE = (50ms * 400000 Hz) - 1
- */
-static const DL_TimerG_CaptureCombinedConfig gSR04_CAPTURECaptureConfig = {
-    .captureMode    = DL_TIMER_CAPTURE_COMBINED_MODE_PULSE_WIDTH_AND_PERIOD_UP,
-    .period         = SR04_CAPTURE_INST_LOAD_VALUE,
-    .startTimer     = DL_TIMER_START,
-    .inputChan      = DL_TIMER_INPUT_CHAN_1,
-    .inputInvMode   = DL_TIMER_CC_INPUT_INV_NOINVERT,
-};
-
-SYSCONFIG_WEAK void SYSCFG_DL_SR04_CAPTURE_init(void) {
-
-    DL_TimerG_setClockConfig(SR04_CAPTURE_INST,
-        (DL_TimerG_ClockConfig *) &gSR04_CAPTUREClockConfig);
-
-    DL_TimerG_initCaptureCombinedMode(SR04_CAPTURE_INST,
-        (DL_TimerG_CaptureCombinedConfig *) &gSR04_CAPTURECaptureConfig);
-    DL_TimerG_enableInterrupt(SR04_CAPTURE_INST , DL_TIMERG_INTERRUPT_CC0_UP_EVENT |
-		DL_TIMERG_INTERRUPT_CC1_UP_EVENT);
-
-    DL_TimerG_enableClock(SR04_CAPTURE_INST);
-
-}
-
-
-/*
  * Timer clock configuration to be sourced by BUSCLK /  (10000000 Hz)
  * timerClkFreq = (timerClkSrc / (timerClkDivRatio * (timerClkPrescale + 1)))
  *   1000000 Hz = 10000000 Hz / (8 * (9 + 1))
@@ -442,6 +412,24 @@ SYSCONFIG_WEAK void SYSCFG_DL_TIMER_TICK_init(void) {
 }
 
 
+static const DL_I2C_ClockConfig gI2C_0ClockConfig = {
+    .clockSel = DL_I2C_CLOCK_BUSCLK,
+    .divideRatio = DL_I2C_CLOCK_DIVIDE_1,
+};
+
+SYSCONFIG_WEAK void SYSCFG_DL_I2C_0_init(void) {
+
+    DL_I2C_setClockConfig(I2C_0_INST,
+        (DL_I2C_ClockConfig *) &gI2C_0ClockConfig);
+    DL_I2C_setAnalogGlitchFilterPulseWidth(I2C_0_INST,
+        DL_I2C_ANALOG_GLITCH_FILTER_WIDTH_50NS);
+    DL_I2C_enableAnalogGlitchFilter(I2C_0_INST);
+
+
+
+
+}
+
 static const DL_UART_Main_ClockConfig gTuoluoyiClockConfig = {
     .clockSel    = DL_UART_MAIN_CLOCK_BUSCLK,
     .divideRatio = DL_UART_MAIN_CLOCK_DIVIDE_RATIO_1
@@ -476,6 +464,37 @@ SYSCONFIG_WEAK void SYSCFG_DL_Tuoluoyi_init(void)
 
 
     DL_UART_Main_enable(Tuoluoyi_INST);
+}
+static const DL_UART_Main_ClockConfig gloraClockConfig = {
+    .clockSel    = DL_UART_MAIN_CLOCK_BUSCLK,
+    .divideRatio = DL_UART_MAIN_CLOCK_DIVIDE_RATIO_1
+};
+
+static const DL_UART_Main_Config gloraConfig = {
+    .mode        = DL_UART_MAIN_MODE_NORMAL,
+    .direction   = DL_UART_MAIN_DIRECTION_TX_RX,
+    .flowControl = DL_UART_MAIN_FLOW_CONTROL_NONE,
+    .parity      = DL_UART_MAIN_PARITY_NONE,
+    .wordLength  = DL_UART_MAIN_WORD_LENGTH_8_BITS,
+    .stopBits    = DL_UART_MAIN_STOP_BITS_ONE
+};
+
+SYSCONFIG_WEAK void SYSCFG_DL_lora_init(void)
+{
+    DL_UART_Main_setClockConfig(lora_INST, (DL_UART_Main_ClockConfig *) &gloraClockConfig);
+
+    DL_UART_Main_init(lora_INST, (DL_UART_Main_Config *) &gloraConfig);
+    /*
+     * Configure baud rate by setting oversampling and baud rate divisors.
+     *  Target baud rate: 115200
+     *  Actual baud rate: 115190.78
+     */
+    DL_UART_Main_setOversampling(lora_INST, DL_UART_OVERSAMPLING_RATE_16X);
+    DL_UART_Main_setBaudRateDivisor(lora_INST, lora_IBRD_40_MHZ_115200_BAUD, lora_FBRD_40_MHZ_115200_BAUD);
+
+
+
+    DL_UART_Main_enable(lora_INST);
 }
 
 static const DL_SPI_Config gSPI_OLED_config = {

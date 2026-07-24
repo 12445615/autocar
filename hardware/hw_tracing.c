@@ -1,6 +1,6 @@
 #include "hw_tracing.h"
 
-uint8_t tracing_data_O;
+uint8_t tracing_data_O;//现在循迹得到的数字  全白是255
 char tracing_data_B[8];
 volatile uint8_t H0, H1, H2, H3, H4, H5, H6, H7;
 

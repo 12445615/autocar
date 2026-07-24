@@ -2,15 +2,15 @@
 #define __APP_QUESTION_TASK_H
 #include "ti_msp_dl_config.h"
 
-//任务设定
+//任务设定  所有任务
 #define  STOP_STATE   0
 #define  QUESTION_1   1
 #define  QUESTION_2   2
 #define  QUESTION_3   3
 #define  QUESTION_4   4
 
-//任务状态机结构体
-struct state_machine
+//任务状态机结构体 每一题的哪一个步骤  小状态定义放到了.c里面
+struct state_machine   //小m
 {
     int Main_State;
 	int Q1_State;
@@ -20,10 +20,7 @@ struct state_machine
 };
 
 extern struct state_machine State_Machine;
-extern int step;
-extern int q2_white_count;
-extern int q2_stop_reason;
-extern int q2_stop_tracing_o;
+
 
 void State_Machine_init(void);
 void Question_Task_1(void);

@@ -1,4 +1,4 @@
-#include "board.h"
+﻿#include "board.h"
 
 #define SPEED_TEST_TARGET 400
 #define SPEED_BASE_PWM 1400
@@ -23,6 +23,10 @@ static float straight_angle_error = 0.0f;
 static uint32_t last_pid_update_count = 0;
 static int last_key_pressed = 0;
 
+
+
+//璋冭瘯浣跨敤
+int why;
 static void speed_angle_straight_init(void)
 {
     pid_init(&straight_left_speed_pid, 1.997f, 0.2f, 0.5f, 300, 700, SPEED_TEST_TARGET);
@@ -69,7 +73,7 @@ int main(void)
 
     jy901s_init();
     encoder_init();
-    sr04_init();
+    vision_uart_init();
     stop_motor();
     timer_init();
     user_button_init();
@@ -84,8 +88,7 @@ int main(void)
     while (1)
     {  
         system_time++;
-        sr04_process(tracing_update_count);
-
+       //vision_uart_send_line("123");
         if(key_1_flag)
         {
             remind_flag = 1;
@@ -123,8 +126,8 @@ int main(void)
                 break;
 
             case QUESTION_1:
-                //Question_Task_1();
-                speed_angle_straight_run();
+                Question_Task_1();
+                //speed_angle_straight_run();
                 break;
 
             case QUESTION_2:
@@ -148,13 +151,10 @@ int main(void)
             int angle_x10;
             int angle_abs_x10;
             int error_x10;
-            int distance_x10 = 0;
             int display_angle_pwm = 0;
             float display_angle_error = 0.0f;
             char angle_sign;
             char error_sign;
-            float distance_cm = 0.0f;
-            bool distance_valid;
             int display_q_state = 0;
 
             gyro_angle = get_angle();
@@ -165,9 +165,6 @@ int main(void)
             angle_sign = (angle_x10 < 0) ? '-' : '+';
             error_sign = (error_x10 < 0) ? '-' : '+';
             angle_abs_x10 = (angle_x10 < 0) ? -angle_x10 : angle_x10;
-            distance_valid = sr04_get_distance_cm(&distance_cm);
-            if (distance_valid)
-                distance_x10 = (int)(distance_cm * 10.0f + 0.5f);
             if (State_Machine.Main_State == QUESTION_1)
                 display_q_state = State_Machine.Q1_State;
             else if (State_Machine.Main_State == QUESTION_2)
@@ -176,21 +173,13 @@ int main(void)
                 display_q_state = State_Machine.Q3_State;
             else if (State_Machine.Main_State == QUESTION_4)
                 display_q_state = State_Machine.Q4_State;
-
-            if (distance_valid) {
-                sprintf(buff, "D=%3d.%dcm AG=%c%d.%d ",
-                        distance_x10 / 10, distance_x10 % 10,
-                        angle_sign, angle_abs_x10 / 10,
-                        angle_abs_x10 % 10);
-            } else {
-                sprintf(buff, "D=---.-cm AG=%c%d.%d ",
-                        angle_sign, angle_abs_x10 / 10,
-                        angle_abs_x10 % 10);
-            }
+            sprintf(buff, "AG=%c%d.%d ",
+                    angle_sign, angle_abs_x10 / 10,
+                    angle_abs_x10 % 10);
             OLED_ShowString(0, 0, (uint8_t *)buff, 12, 1);
 
-            sprintf(buff, "ER=%c%d.%d OUT=%d ",
-                    error_sign, (error_x10 < 0 ? -error_x10 : error_x10) / 10, (error_x10 < 0 ? -error_x10 : error_x10) % 10,
+            sprintf(buff, "why=%d OUT=%d ",
+                   why,
                     display_angle_pwm);
             OLED_ShowString(0, 16, (uint8_t *)buff, 12, 1);
 
@@ -204,6 +193,9 @@ int main(void)
         }
     }
 }
+
+
+
 
 
 

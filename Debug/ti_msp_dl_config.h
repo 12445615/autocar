@@ -102,27 +102,27 @@ extern "C" {
 
 
 
-/* Defines for SR04_CAPTURE */
-#define SR04_CAPTURE_INST                                                (TIMG6)
-#define SR04_CAPTURE_INST_IRQHandler                            TIMG6_IRQHandler
-#define SR04_CAPTURE_INST_INT_IRQN                              (TIMG6_INT_IRQn)
-#define SR04_CAPTURE_INST_LOAD_VALUE                                    (19999U)
-/* GPIO defines for channel 1 */
-#define GPIO_SR04_CAPTURE_C1_PORT                                          GPIOB
-#define GPIO_SR04_CAPTURE_C1_PIN                                  DL_GPIO_PIN_27
-#define GPIO_SR04_CAPTURE_C1_IOMUX                               (IOMUX_PINCM58)
-#define GPIO_SR04_CAPTURE_C1_IOMUX_FUNC              IOMUX_PINCM58_PF_TIMG6_CCP1
-
-
-
-
-
 /* Defines for TIMER_TICK */
 #define TIMER_TICK_INST                                                  (TIMA0)
 #define TIMER_TICK_INST_IRQHandler                              TIMA0_IRQHandler
 #define TIMER_TICK_INST_INT_IRQN                                (TIMA0_INT_IRQn)
 #define TIMER_TICK_INST_LOAD_VALUE                                      (19999U)
 
+
+
+
+/* Defines for I2C_0 */
+#define I2C_0_INST                                                          I2C1
+#define I2C_0_INST_IRQHandler                                    I2C1_IRQHandler
+#define I2C_0_INST_INT_IRQN                                        I2C1_INT_IRQn
+#define GPIO_I2C_0_SDA_PORT                                                GPIOB
+#define GPIO_I2C_0_SDA_PIN                                         DL_GPIO_PIN_3
+#define GPIO_I2C_0_IOMUX_SDA                                     (IOMUX_PINCM16)
+#define GPIO_I2C_0_IOMUX_SDA_FUNC                      IOMUX_PINCM16_PF_I2C1_SDA
+#define GPIO_I2C_0_SCL_PORT                                                GPIOB
+#define GPIO_I2C_0_SCL_PIN                                         DL_GPIO_PIN_2
+#define GPIO_I2C_0_IOMUX_SCL                                     (IOMUX_PINCM15)
+#define GPIO_I2C_0_IOMUX_SCL_FUNC                      IOMUX_PINCM15_PF_I2C1_SCL
 
 
 /* Defines for Tuoluoyi */
@@ -141,6 +141,22 @@ extern "C" {
 #define Tuoluoyi_BAUD_RATE                                                (9600)
 #define Tuoluoyi_IBRD_40_MHZ_9600_BAUD                                     (260)
 #define Tuoluoyi_FBRD_40_MHZ_9600_BAUD                                      (27)
+/* Defines for lora */
+#define lora_INST                                                          UART1
+#define lora_INST_FREQUENCY                                             40000000
+#define lora_INST_IRQHandler                                    UART1_IRQHandler
+#define lora_INST_INT_IRQN                                        UART1_INT_IRQn
+#define GPIO_lora_RX_PORT                                                  GPIOB
+#define GPIO_lora_TX_PORT                                                  GPIOB
+#define GPIO_lora_RX_PIN                                           DL_GPIO_PIN_5
+#define GPIO_lora_TX_PIN                                           DL_GPIO_PIN_4
+#define GPIO_lora_IOMUX_RX                                       (IOMUX_PINCM18)
+#define GPIO_lora_IOMUX_TX                                       (IOMUX_PINCM17)
+#define GPIO_lora_IOMUX_RX_FUNC                        IOMUX_PINCM18_PF_UART1_RX
+#define GPIO_lora_IOMUX_TX_FUNC                        IOMUX_PINCM17_PF_UART1_TX
+#define lora_BAUD_RATE                                                  (115200)
+#define lora_IBRD_40_MHZ_115200_BAUD                                        (21)
+#define lora_FBRD_40_MHZ_115200_BAUD                                        (45)
 
 
 
@@ -177,12 +193,6 @@ extern "C" {
 /* Defines for REMIND_PIN: GPIOB.17 with pinCMx 43 on package pin 14 */
 #define REMIND_REMIND_PIN_PIN                                   (DL_GPIO_PIN_17)
 #define REMIND_REMIND_PIN_IOMUX                                  (IOMUX_PINCM43)
-/* Port definition for Pin Group SR04 */
-#define SR04_PORT                                                        (GPIOB)
-
-/* Defines for TRIG: GPIOB.23 with pinCMx 51 on package pin 22 */
-#define SR04_TRIG_PIN                                           (DL_GPIO_PIN_23)
-#define SR04_TRIG_IOMUX                                          (IOMUX_PINCM51)
 /* Port definition for Pin Group TRACKING_IIC */
 #define TRACKING_IIC_PORT                                                (GPIOA)
 
@@ -269,18 +279,18 @@ extern "C" {
 /* Defines for PIN_0: GPIOB.1 with pinCMx 13 on package pin 48 */
 #define huidu_PIN_0_PIN                                          (DL_GPIO_PIN_1)
 #define huidu_PIN_0_IOMUX                                        (IOMUX_PINCM13)
-/* Defines for PIN_1: GPIOB.2 with pinCMx 15 on package pin 50 */
-#define huidu_PIN_1_PIN                                          (DL_GPIO_PIN_2)
-#define huidu_PIN_1_IOMUX                                        (IOMUX_PINCM15)
-/* Defines for PIN_2: GPIOB.3 with pinCMx 16 on package pin 51 */
-#define huidu_PIN_2_PIN                                          (DL_GPIO_PIN_3)
-#define huidu_PIN_2_IOMUX                                        (IOMUX_PINCM16)
-/* Defines for PIN_3: GPIOB.4 with pinCMx 17 on package pin 52 */
-#define huidu_PIN_3_PIN                                          (DL_GPIO_PIN_4)
-#define huidu_PIN_3_IOMUX                                        (IOMUX_PINCM17)
-/* Defines for PIN_4: GPIOB.5 with pinCMx 18 on package pin 53 */
-#define huidu_PIN_4_PIN                                          (DL_GPIO_PIN_5)
-#define huidu_PIN_4_IOMUX                                        (IOMUX_PINCM18)
+/* Defines for PIN_1: GPIOB.26 with pinCMx 57 on package pin 28 */
+#define huidu_PIN_1_PIN                                         (DL_GPIO_PIN_26)
+#define huidu_PIN_1_IOMUX                                        (IOMUX_PINCM57)
+/* Defines for PIN_2: GPIOB.0 with pinCMx 12 on package pin 47 */
+#define huidu_PIN_2_PIN                                          (DL_GPIO_PIN_0)
+#define huidu_PIN_2_IOMUX                                        (IOMUX_PINCM12)
+/* Defines for PIN_3: GPIOB.21 with pinCMx 49 on package pin 20 */
+#define huidu_PIN_3_PIN                                         (DL_GPIO_PIN_21)
+#define huidu_PIN_3_IOMUX                                        (IOMUX_PINCM49)
+/* Defines for PIN_4: GPIOB.27 with pinCMx 58 on package pin 29 */
+#define huidu_PIN_4_PIN                                         (DL_GPIO_PIN_27)
+#define huidu_PIN_4_IOMUX                                        (IOMUX_PINCM58)
 /* Defines for PIN_5: GPIOB.6 with pinCMx 23 on package pin 58 */
 #define huidu_PIN_5_PIN                                          (DL_GPIO_PIN_6)
 #define huidu_PIN_5_IOMUX                                        (IOMUX_PINCM23)
@@ -300,9 +310,10 @@ void SYSCFG_DL_initPower(void);
 void SYSCFG_DL_GPIO_init(void);
 void SYSCFG_DL_SYSCTL_init(void);
 void SYSCFG_DL_PWM_MOTOR_init(void);
-void SYSCFG_DL_SR04_CAPTURE_init(void);
 void SYSCFG_DL_TIMER_TICK_init(void);
+void SYSCFG_DL_I2C_0_init(void);
 void SYSCFG_DL_Tuoluoyi_init(void);
+void SYSCFG_DL_lora_init(void);
 void SYSCFG_DL_SPI_OLED_init(void);
 
 void SYSCFG_DL_SYSTICK_init(void);
