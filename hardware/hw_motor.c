@@ -14,29 +14,19 @@ static int clamp_motor_pwm(int value)
 static void set_left_direction(int speed)
 {
     if (speed > 0) {
-        DL_GPIO_clearPins(TB6612_PORT, TB6612_AIN1_PIN);
-        DL_GPIO_setPins(TB6612_PORT, TB6612_AIN2_PIN);
-    } else if (speed < 0) {
-        DL_GPIO_setPins(TB6612_PORT, TB6612_AIN1_PIN);
-        DL_GPIO_clearPins(TB6612_PORT, TB6612_AIN2_PIN);
+        DL_GPIO_setPins(TB6612_PORT, TB6612_AIN2_PIN);      // PA15: left forward
     } else {
-        DL_GPIO_setPins(TB6612_PORT, TB6612_AIN1_PIN | TB6612_AIN2_PIN);
+        DL_GPIO_clearPins(TB6612_PORT, TB6612_AIN2_PIN);    // PA15: left backward / stop
     }
 }
-
 static void set_right_direction(int speed)
 {
     if (speed > 0) {
-        DL_GPIO_clearPins(TB6612_PORT, TB6612_BIN1_PIN);
-        DL_GPIO_setPins(TB6612_PORT, TB6612_BIN2_PIN);
-    } else if (speed < 0) {
-        DL_GPIO_setPins(TB6612_PORT, TB6612_BIN1_PIN);
-        DL_GPIO_clearPins(TB6612_PORT, TB6612_BIN2_PIN);
+        DL_GPIO_setPins(TB6612_PORT, TB6612_BIN1_PIN);      // PA12: right forward
     } else {
-        DL_GPIO_setPins(TB6612_PORT, TB6612_BIN1_PIN | TB6612_BIN2_PIN);
+        DL_GPIO_clearPins(TB6612_PORT, TB6612_BIN1_PIN);    // PA12: right backward / stop
     }
 }
-
 void set_all_motor(int left_speed, int right_speed)
 {
     left_speed = clamp_motor_pwm(left_speed);

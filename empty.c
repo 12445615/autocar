@@ -127,8 +127,8 @@ int main(void)
                 break;
 
             case QUESTION_1:
-                Question_Task_1();
-                //speed_angle_straight_run();
+               // Question_Task_1();
+                speed_angle_straight_run();
                 break;
 
             case QUESTION_2:
