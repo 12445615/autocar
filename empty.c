@@ -1,7 +1,13 @@
-﻿#include "board.h"
+#include "board.h"
 
 #define SPEED_TEST_TARGET 400
 #define SPEED_BASE_PWM 1400
+
+#define STRAIGHT_ENCODER_PPR 500.0f
+#define STRAIGHT_MOTOR_REDUCTION_RATIO 34.0f
+#define STRAIGHT_WHEEL_DIAMETER_M 0.065f
+#define STRAIGHT_SAMPLE_PERIOD_S 0.02f
+#define STRAIGHT_PI 3.1415926f    
 
 static PID straight_left_speed_pid;
 static PID straight_right_speed_pid;
@@ -14,7 +20,7 @@ static int straight_right_actual_speed = 0;
 static int straight_angle_pid_pwm = 0;
 static int straight_left_pwm = 0;
 static int straight_right_pwm = 0;
-
+static int straight_speed_target = SPEED_TEST_TARGET;
 static float gyro_angle = 0.0f;
 static float straight_current_angle = 0.0f;
 static float straight_target_angle = 0.0f;
@@ -25,12 +31,38 @@ static int last_key_pressed = 0;
 
 
 
-//璋冭瘯浣跨敤
+//调试使用
 int why;
+static int speed_mps_to_encoder_target(float speed_mps)
+{
+    float target;
+
+    if (speed_mps <= 0.0f) {
+        return 0;
+    }
+
+    target = speed_mps * STRAIGHT_ENCODER_PPR * STRAIGHT_MOTOR_REDUCTION_RATIO * STRAIGHT_SAMPLE_PERIOD_S /
+             (STRAIGHT_WHEEL_DIAMETER_M * STRAIGHT_PI);
+
+    return (int)(target + 0.5f);
+}
+
+static void speed_angle_straight_set_speed(float speed_mps)
+{
+    int new_target = speed_mps_to_encoder_target(speed_mps);
+
+    if (new_target != straight_speed_target) {
+        straight_speed_target = new_target;
+        straight_left_speed_pid.target = straight_speed_target;
+        straight_right_speed_pid.target = straight_speed_target;
+        pid_change_zero(&straight_left_speed_pid);
+        pid_change_zero(&straight_right_speed_pid);
+    }
+}
 static void speed_angle_straight_init(void)
 {
-    pid_init(&straight_left_speed_pid, 1.997f, 0.2f, 0.5f, 300, 700, SPEED_TEST_TARGET);
-    pid_init(&straight_right_speed_pid, 2.0f, 0.2f, 0.5f, 300, 700, SPEED_TEST_TARGET);
+    pid_init(&straight_left_speed_pid, 1.997f, 0.2f, 0.5f, 300, 700, straight_speed_target);
+    pid_init(&straight_right_speed_pid, 2.0f, 0.2f, 0.5f, 300, 700, straight_speed_target);
     pid_init(&straight_angle_pid, 50.0f, 0.0f, 10.0f, 0, 1400, 0);
 
     straight_target_angle = get_angle();
@@ -50,8 +82,8 @@ static void speed_angle_straight_run(void)
     straight_left_actual_speed = get_left_encoder();
     straight_right_actual_speed = get_right_encoder();
 
-    straight_left_speed_pwm = SPEED_BASE_PWM + (int)pid_calc(&straight_left_speed_pid, SPEED_TEST_TARGET, straight_left_actual_speed) - 30;
-    straight_right_speed_pwm = SPEED_BASE_PWM + (int)pid_calc(&straight_right_speed_pid, SPEED_TEST_TARGET, straight_right_actual_speed) + 30;
+    straight_left_speed_pwm = SPEED_BASE_PWM + (int)pid_calc(&straight_left_speed_pid, straight_speed_target, straight_left_actual_speed) - 30;
+    straight_right_speed_pwm = SPEED_BASE_PWM + (int)pid_calc(&straight_right_speed_pid, straight_speed_target, straight_right_actual_speed) + 30;
 
     straight_current_angle = get_angle();
     straight_angle_pid_pwm = (int)pid_gyro_calc(&straight_angle_pid, straight_target_angle, straight_current_angle);
@@ -62,7 +94,9 @@ static void speed_angle_straight_run(void)
 
     set_all_motor(straight_left_pwm, straight_right_pwm);
     if(odometry_sum>=77746)
-    State_Machine.Main_State=STOP_STATE;
+    {State_Machine.Main_State=STOP_STATE;
+    odometry_sum=0;
+    }
 }
 
 int main(void)
@@ -128,6 +162,7 @@ int main(void)
 
             case QUESTION_1:
                // Question_Task_1();
+                speed_angle_straight_set_speed(0.60f);  // m/s��ֱ�Ӹ�������ٶ�
                 speed_angle_straight_run();
                 break;
 
