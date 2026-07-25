@@ -33,9 +33,9 @@ static void speed_angle_straight_init(void)
     straight_speed_target = SPEED_TEST_TARGET;
     straight_stopping = 0;
 
-    pid_init(&straight_left_speed_pid, 1.997f, 0.2f, 0.5f, 300, 700, straight_speed_target);
-    pid_init(&straight_right_speed_pid, 2.0f, 0.2f, 0.5f, 300, 700, straight_speed_target);
-    pid_init(&straight_angle_pid, 40.0f, 0.0f, 10.0f, 0, 1400, 0);
+    pid_init(&straight_left_speed_pid, 3.0f, 0.0f, 1.0f, 300, 700, straight_speed_target);
+    pid_init(&straight_right_speed_pid, 3.0f, 0.2f, 1.0f, 300, 700, straight_speed_target);
+    pid_init(&straight_angle_pid, 80.0f, 0.0f, 20.0f, 0, 1400, 0);
 
     straight_target_angle = get_angle();
     straight_angle_pid.error = 0.0f;
@@ -71,8 +71,8 @@ static void speed_angle_straight_run(void)
     straight_left_actual_speed = get_left_encoder();
     straight_right_actual_speed = get_right_encoder();
 
-    straight_left_speed_pwm = SPEED_BASE_PWM + (int)pid_calc(&straight_left_speed_pid, straight_speed_target, straight_left_actual_speed) - 30;
-    straight_right_speed_pwm = SPEED_BASE_PWM + (int)pid_calc(&straight_right_speed_pid, straight_speed_target, straight_right_actual_speed) + 30;
+    straight_left_speed_pwm = SPEED_BASE_PWM + (int)pid_calc(&straight_left_speed_pid, straight_speed_target, straight_left_actual_speed)-25 ;
+    straight_right_speed_pwm = SPEED_BASE_PWM + (int)pid_calc(&straight_right_speed_pid, straight_speed_target, straight_right_actual_speed)+25 ;
 
     straight_current_angle = get_angle();
     straight_angle_pid_pwm = (int)pid_gyro_calc(&straight_angle_pid, straight_target_angle, straight_current_angle);
