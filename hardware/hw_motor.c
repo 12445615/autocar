@@ -42,10 +42,11 @@ void set_all_motor(int left_speed, int right_speed)
         right_speed = -right_speed;
     }
 
-    DL_TimerA_setCaptureCompareValue(
-        PWM_MOTOR_INST, (uint32_t) left_speed, GPIO_PWM_MOTOR_C1_IDX);
+   
     DL_TimerA_setCaptureCompareValue(
         PWM_MOTOR_INST, (uint32_t) right_speed, GPIO_PWM_MOTOR_C0_IDX);
+     DL_TimerA_setCaptureCompareValue(
+        PWM_MOTOR_INST, (uint32_t) left_speed, GPIO_PWM_MOTOR_C1_IDX);
 }
 
 void stop_motor(void)

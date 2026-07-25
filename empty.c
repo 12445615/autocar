@@ -1,6 +1,6 @@
 ﻿#include "board.h"
 
-#define SPEED_TEST_TARGET 400
+#define SPEED_TEST_TARGET 800
 #define SPEED_BASE_PWM 1400
 
 static PID straight_left_speed_pid;
@@ -23,15 +23,19 @@ static float straight_angle_error = 0.0f;
 static uint32_t last_pid_update_count = 0;
 static int last_key_pressed = 0;
 
-
-
-//璋冭瘯浣跨敤
+//调试使用
 int why;
+int straight_speed_target = SPEED_TEST_TARGET;
+int straight_stopping = 0;
+
 static void speed_angle_straight_init(void)
 {
-    pid_init(&straight_left_speed_pid, 1.997f, 0.2f, 0.5f, 300, 700, SPEED_TEST_TARGET);
-    pid_init(&straight_right_speed_pid, 2.0f, 0.2f, 0.5f, 300, 700, SPEED_TEST_TARGET);
-    pid_init(&straight_angle_pid, 50.0f, 0.0f, 10.0f, 0, 1400, 0);
+    straight_speed_target = SPEED_TEST_TARGET;
+    straight_stopping = 0;
+
+    pid_init(&straight_left_speed_pid, 1.997f, 0.2f, 0.5f, 300, 700, straight_speed_target);
+    pid_init(&straight_right_speed_pid, 2.0f, 0.2f, 0.5f, 300, 700, straight_speed_target);
+    pid_init(&straight_angle_pid, 40.0f, 0.0f, 10.0f, 0, 1400, 0);
 
     straight_target_angle = get_angle();
     straight_angle_pid.error = 0.0f;
@@ -47,11 +51,28 @@ static void speed_angle_straight_run(void)
     }
     last_pid_update_count = encoder_update_count;
 
+    if (odometry_sum >= 77746) {
+        straight_stopping = 1;
+    }
+
+    if (straight_stopping) {
+        if (straight_speed_target > 50) {
+            straight_speed_target -= 25;   // 每20ms降25
+        } else {
+            straight_speed_target = SPEED_TEST_TARGET;
+            straight_stopping = 0;
+            odometry_sum = 0;
+            stop_motor();
+            State_Machine.Main_State = STOP_STATE;
+            return;
+        }
+    }
+
     straight_left_actual_speed = get_left_encoder();
     straight_right_actual_speed = get_right_encoder();
 
-    straight_left_speed_pwm = SPEED_BASE_PWM + (int)pid_calc(&straight_left_speed_pid, SPEED_TEST_TARGET, straight_left_actual_speed) - 30;
-    straight_right_speed_pwm = SPEED_BASE_PWM + (int)pid_calc(&straight_right_speed_pid, SPEED_TEST_TARGET, straight_right_actual_speed) + 30;
+    straight_left_speed_pwm = SPEED_BASE_PWM + (int)pid_calc(&straight_left_speed_pid, straight_speed_target, straight_left_actual_speed) - 30;
+    straight_right_speed_pwm = SPEED_BASE_PWM + (int)pid_calc(&straight_right_speed_pid, straight_speed_target, straight_right_actual_speed) + 30;
 
     straight_current_angle = get_angle();
     straight_angle_pid_pwm = (int)pid_gyro_calc(&straight_angle_pid, straight_target_angle, straight_current_angle);
@@ -61,8 +82,6 @@ static void speed_angle_straight_run(void)
     straight_right_pwm = straight_right_speed_pwm + straight_angle_pid_pwm;
 
     set_all_motor(straight_left_pwm, straight_right_pwm);
-    if(odometry_sum>=77746)
-    State_Machine.Main_State=STOP_STATE;
 }
 
 int main(void)
