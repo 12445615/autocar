@@ -222,22 +222,22 @@ extern "C" {
 /* Defines for E2B: GPIOA.28 with pinCMx 3 on package pin 35 */
 #define ENCODER_E2B_PIN                                         (DL_GPIO_PIN_28)
 #define ENCODER_E2B_IOMUX                                         (IOMUX_PINCM3)
-/* Defines for KEY_UP: GPIOB.25 with pinCMx 56 on package pin 27 */
+/* Defines for KEY_UP: GPIOB.24 with pinCMx 52 on package pin 23 */
 #define KEY_KEY_UP_PORT                                                  (GPIOB)
-#define KEY_KEY_UP_PIN                                          (DL_GPIO_PIN_25)
-#define KEY_KEY_UP_IOMUX                                         (IOMUX_PINCM56)
-/* Defines for KEY_LEFT: GPIOB.24 with pinCMx 52 on package pin 23 */
+#define KEY_KEY_UP_PIN                                          (DL_GPIO_PIN_24)
+#define KEY_KEY_UP_IOMUX                                         (IOMUX_PINCM52)
+/* Defines for KEY_LEFT: GPIOB.25 with pinCMx 56 on package pin 27 */
 #define KEY_KEY_LEFT_PORT                                                (GPIOB)
-#define KEY_KEY_LEFT_PIN                                        (DL_GPIO_PIN_24)
-#define KEY_KEY_LEFT_IOMUX                                       (IOMUX_PINCM52)
-/* Defines for KEY_RIGHT: GPIOA.24 with pinCMx 54 on package pin 25 */
+#define KEY_KEY_LEFT_PIN                                        (DL_GPIO_PIN_25)
+#define KEY_KEY_LEFT_IOMUX                                       (IOMUX_PINCM56)
+/* Defines for KEY_RIGHT: GPIOA.25 with pinCMx 55 on package pin 26 */
 #define KEY_KEY_RIGHT_PORT                                               (GPIOA)
-#define KEY_KEY_RIGHT_PIN                                       (DL_GPIO_PIN_24)
-#define KEY_KEY_RIGHT_IOMUX                                      (IOMUX_PINCM54)
-/* Defines for KEY_DOWN: GPIOA.25 with pinCMx 55 on package pin 26 */
+#define KEY_KEY_RIGHT_PIN                                       (DL_GPIO_PIN_25)
+#define KEY_KEY_RIGHT_IOMUX                                      (IOMUX_PINCM55)
+/* Defines for KEY_DOWN: GPIOA.24 with pinCMx 54 on package pin 25 */
 #define KEY_KEY_DOWN_PORT                                                (GPIOA)
-#define KEY_KEY_DOWN_PIN                                        (DL_GPIO_PIN_25)
-#define KEY_KEY_DOWN_IOMUX                                       (IOMUX_PINCM55)
+#define KEY_KEY_DOWN_PIN                                        (DL_GPIO_PIN_24)
+#define KEY_KEY_DOWN_IOMUX                                       (IOMUX_PINCM54)
 /* Defines for KEY_EXTRA1: GPIOB.18 with pinCMx 44 on package pin 15 */
 #define KEY_KEY_EXTRA1_PORT                                              (GPIOB)
 #define KEY_KEY_EXTRA1_PIN                                      (DL_GPIO_PIN_18)
