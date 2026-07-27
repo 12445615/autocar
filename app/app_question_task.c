@@ -1,44 +1,61 @@
-ï»¿#include "board.h"
+#include "board.h"
 
-//å°çŠ¶æ€æœº
-#define  Q1_STATE_1   1
-#define  Q1_STATE_2   2
-#define  Q1_STATE_3   3
-#define  Q1_STATE_4   4
-#define  Q1_STATE_5   5
-#define  Q1_STATE_6   6
-#define  Q1_STATE_7   7
-#define  Q1_STATE_8   8
-#define  Q1_STATE_9   9
-#define  Q1_STATE_10   10
-#define  Q1_STATE_11   11
-//å°çŠ¶æ€æœº
+//Ğ¡×´Ì¬»ú
 #define  Q2_STATE_1   1
 #define  Q2_STATE_2   2
 #define  Q2_STATE_3   3
 #define  Q2_STATE_4   4
 #define  Q2_STATE_5   5
-#define  Q2_STATE_6   6
-#define  Q2_STATE_7   7
-#define  Q2_STATE_8   8
-#define  Q2_STATE_9   9
-#define  Q2_STATE_10   10
-#define  Q2_STATE_11   11
-//è°ƒè¯•
-extern int why;
 
-//çŠ¶æ€æœºç»“æ„ä½“
+#define  Q3_STATE_1   1
+#define  Q3_STATE_2   2
+#define  Q3_STATE_3   3
+#define  Q3_STATE_4   4
+#define  Q3_STATE_5   5
+#define  Q3_STATE_6   6
+#define  Q3_STATE_7   7
+
+#define  Q4_TRACE_SEARCH_PULSE   93000
+#define  Q4_LEFT_SEARCH_PWM      350
+#define  Q4_RIGHT_SEARCH_PWM     350
+
+//×´Ì¬»ú½á¹¹Ìå
 struct state_machine State_Machine;
 
-//åˆå§‹åŒ–æ ‡å¿—ä½
+//³õÊ¼»¯±êÖ¾Î»
 int q1_first_flag = 0;
 int q2_first_flag = 0;
 int q3_first_flag = 0;
 int q4_first_flag = 0;
 
+//È¦Êı
+int q4_circle_num = 0;
+
+//ÈÎÎñ2ÖÕµãÁ¬ĞøÈ«°×¼ÆÊı£¬·ÀÖ¹Ñ­¼£Ë²¼ä¶ªÏß¾ÍÍ£³µ
+int q2_white_count = 0;
+int q2_stop_reason = 0;
+int q2_stop_tracing_o = 0;
+unsigned int q2_last_tracing_update_count = 0;
+int q2_white_count_s2 = 0;
+unsigned int q2_last_tracing_update_count_s2 = 0;
+int q2_last_tracing_o_s2 = 255;
+
+//Ñ­¼£ÀÛ¼ÆÊı
+int step = 0;
+int q3_seen_black_in_trace = 0;
+
+static void q4_left_search_line(void)
+{
+	set_all_motor(Car_Angle_Base_Speed - Q4_LEFT_SEARCH_PWM, Car_Angle_Base_Speed + Q4_LEFT_SEARCH_PWM);
+}
+
+static void q4_right_search_line(void)
+{
+	set_all_motor(Car_Angle_Base_Speed + Q4_RIGHT_SEARCH_PWM, Car_Angle_Base_Speed - Q4_RIGHT_SEARCH_PWM);
+}
 
 
-//çŠ¶æ€æœºåˆå§‹åŒ–å‡½æ•°
+//×´Ì¬»ú³õÊ¼»¯º¯Êı
 void State_Machine_init(void)
 {
 	State_Machine.Main_State = STOP_STATE;
@@ -48,358 +65,645 @@ void State_Machine_init(void)
 	State_Machine.Q4_State = STOP_STATE;
 }
 
-
-//ä»»åŠ¡1
+//ÈÎÎñ1
 void Question_Task_1(void)
 {
-	//ä»»åŠ¡1åˆå§‹åŒ– åˆå§‹åŒ–æ ‡å¿—ä½ä¸º0è¿›å…¥
+	//ÈÎÎñ1³õÊ¼»¯
 	if(q1_first_flag == 0)
 	{
-		
-		//å¾ªè¿¹åˆå§‹åŒ–
-        tracing_pid_init();
-		i=3;
-		//å“é“ƒ
+		//½Ç¶Èpid³õÊ¼»¯
+		angle_pid_init();
+
+		//¼ÇÂ¼Ä¿±ê½Ç¶È
+		target_angle = 0;
+
+		//ÏìÁå
 		remind_flag = 1;
-		//å¼€å§‹å°çŠ¶æ€æœº
-		State_Machine.Q1_State = Q1_STATE_2;
-		//åˆå§‹åŒ–ç¦ç”¨
+
+		//³õÊ¼»¯½ûÓÃ
 		q1_first_flag = 1;
 	}
-    if(State_Machine.Q1_State == Q1_STATE_1)
-    {
+    while (tracing_data_O == 255)
+  {
+    get_tracing_data(TRACING_ADDRESS);
+    angle_control(target_angle);
+  }
 
-		}
-	if(State_Machine.Q1_State == Q1_STATE_2)
-    {
-		if(odometry_sum>=54124)
-		{
-			//å®šç‚¹è½¬åˆå§‹åŒ–
-		gyro_pid_init();
-	    stop_motor();
-		tracing_pid_init();
-		State_Machine.Q1_State = Q1_STATE_3;
-		}
-		else{
-		position_control();
-        }
-    }
+   /*
+	//ÍË³öÌõ¼ş£º¼ì²âµ½ºÚÏßÍ¬Ê±Âú×ã×îÉÙÀï³ÌÊı
+    while (!(tracing_data_O != 255 && odometry_sum > 2000))
+	{
+		//ÅÜÖ±
+		angle_control(target_angle);
+	}
+	*/
+	//ÏìÁå
+	remind_flag = 1;
 
-    else if(State_Machine.Q1_State == Q1_STATE_3)
-    {
-	
-		//è®°å½•ç›®æ ‡è§’åº¦
-		target_angle = -90;
-
-	   	if (get_angle() >= -93 && get_angle() <= -88)
-		{
-		
-			odometry_sum = 0;
-			 tracing_pid_init();
-			 position_control(); 
-			State_Machine.Q1_State = Q1_STATE_4;
-		}
-		else
-		{
-			
-			gyro_control(200, target_angle);
-		}
-	}
-	 else if(State_Machine.Q1_State == Q1_STATE_4)
-    {
-		if(odometry_sum>=35124)
-		{
-        stop_motor();
-		gyro_pid_init();
-		odometry_sum = 0;
-		State_Machine.Q1_State = Q1_STATE_6;
-	}
-	else{
-        position_control();
-
-	}
-	}
-	else if(State_Machine.Q1_State == Q1_STATE_5)
-    {
-    //è®°å½•ç›®æ ‡è§’åº¦
-		target_angle = 0;
-
-	   	if (get_angle() >= -5 && get_angle() <= 4)
-		{
-		
-			odometry_sum = 0;
-			 stop_motor();
-			 delay_ms(200);
-			
-			 gyro_pid_init();
-			State_Machine.Q1_State = Q1_STATE_7;
-		}
-		else
-		{
-			
-			gyro_control(200, target_angle);
-		}
-	}
-	else if(State_Machine.Q1_State == Q1_STATE_6)
-    {
-    //è®°å½•ç›®æ ‡è§’åº¦
-		target_angle = +90;
-    
-	   	if (get_angle() >= 86 && get_angle() <= 92)
-		{
-		   
-			odometry_sum = 0;
-			 tracing_pid_init();
-			 position_control(); 
-			State_Machine.Q1_State = Q1_STATE_7;
-		}
-		else
-		{
-			 
-      gyro_control(200, target_angle);
-			
-		}
-	}
-	 else if(State_Machine.Q1_State == Q1_STATE_7)
-    {
-   if(odometry_sum>=35124)
-		{
-        stop_motor();
-		odometry_sum = 0;
-		gyro_pid_init();
-		State_Machine.Q1_State = Q1_STATE_8;
-	}
-	else{
-        position_control();
-
-	}
-	}
-    else if(State_Machine.Q1_State == Q1_STATE_8)
-    {
-    //è®°å½•ç›®æ ‡è§’åº¦
-		target_angle = +180;
-
-	   	if (get_angle() >= 175 || get_angle() <= -175)
-		{
-		
-			odometry_sum = 0;
-			 tracing_pid_init();
-			 position_control(); 
-			State_Machine.Q1_State = Q1_STATE_9;
-		}
-		else
-		{
-			
-			gyro_control(200, target_angle);
-		}
-	}
-      else if(State_Machine.Q1_State == Q1_STATE_9)
-    {
-      
-    if(odometry_sum>=53124)
-		{
-	    stop_motor();
-		}
-		else{
-		position_control();
-        }
-	}
-	
-	else 
-    {
-		//åˆ¹è½¦
+	//É²³µ
 	stop_motor();
 
-	//ä»»åŠ¡1åˆå§‹åŒ–æ ‡å¿—ä½æ¢å¤
+	//ÈÎÎñ1³õÊ¼»¯±êÖ¾Î»»Ö¸´
 	q1_first_flag = 0;
 
-	//é‡Œç¨‹æ•°æ¸…é›¶
+	//Àï³ÌÊıÇåÁã
 	odometry_sum = 0;
-    State_Machine.Q1_State = STOP_STATE;
-	//æ¢å¤æš‚åœçŠ¶æ€
+
+	//»Ö¸´ÔİÍ£×´Ì¬
 	State_Machine.Main_State = STOP_STATE;
-	}
-
-
-	
-
 }
 
-	
-
+//ÈÎÎñ2
 void Question_Task_2(void)
 {
+	//ÈÎÎñ2³õÊ¼»¯  ËùÓĞ³õÊ¼»¯µÄ×´Ì¬¶¼ÔÚÕâÀï
 	if(q2_first_flag == 0)
 	{
-		
-		//å¾ªè¿¹åˆå§‹åŒ–
-        tracing_pid_init();
-		i=3;
-		//å“é“ƒ
-		remind_flag = 1;
-		//å¼€å§‹å°çŠ¶æ€æœº
-		State_Machine.Q2_State = Q2_STATE_2;
-		//åˆå§‹åŒ–ç¦ç”¨
-		q2_first_flag = 1;
-	}
-    if(State_Machine.Q2_State == Q2_STATE_1)
-    {
+		//½Ç¶Èpid³õÊ¼»¯
+		angle_pid_init();
 
-		}
-	if(State_Machine.Q2_State == Q2_STATE_2)
-    {
-		if(odometry_sum>=130124)
-		{
-			//å®šç‚¹è½¬åˆå§‹åŒ–
-		gyro_pid_init();
-	    stop_motor();
+		//Ñ­¼£pid³õÊ¼»¯
 		tracing_pid_init();
-		State_Machine.Q2_State = Q2_STATE_3;
-		}
-		else{
-		position_control();
-        }
-    }
 
-    else if(State_Machine.Q2_State == Q2_STATE_3)
-    {
-	
-		//è®°å½•ç›®æ ‡è§’åº¦
-		target_angle = -90;
+		//Õı³£Ñ­¼£×´Ì¬
+		i = 3;
 
-	   	if (get_angle() >= -93 && get_angle() <= -88)
-		{
-		
-			odometry_sum = 0;
-			 tracing_pid_init();
-			 position_control(); 
-			State_Machine.Q2_State = Q2_STATE_4;
-		}
-		else
-		{
-			
-			gyro_control(250, target_angle);
-		}
-	}
-	 else if(State_Machine.Q2_State == Q2_STATE_4)
-    {
-		if(odometry_sum>=35124)
-		{
-        stop_motor();
-		gyro_pid_init();
-		odometry_sum = 0;
-		State_Machine.Q2_State = Q2_STATE_6;
-	}
-	else{
-        position_control();
-
-	}
-	}
-	else if(State_Machine.Q2_State == Q2_STATE_5)
-    {
-    //è®°å½•ç›®æ ‡è§’åº¦
+		//¼ÇÂ¼Ä¿±ê½Ç¶È
 		target_angle = 0;
 
-	   	if (get_angle() >= -5 && get_angle() <= 4)
-		{
-		
-			odometry_sum = 0;
-			 stop_motor();
-			 delay_ms(200);
-			
-			 gyro_pid_init();
-			State_Machine.Q2_State = Q2_STATE_7;
-		}
-		else
-		{
-			
-			gyro_control(250, target_angle);
-		}
-	}
-	else if(State_Machine.Q2_State == Q2_STATE_6)
-    {
-    //è®°å½•ç›®æ ‡è§’åº¦
-		target_angle = +90;
-    
-	   	if (get_angle() >= 86 && get_angle() <= 92)
-		{
-		   
-			odometry_sum = 0;
-			 tracing_pid_init();
-			 
-			State_Machine.Q2_State = Q2_STATE_7;
-		}
-		else
-		{
-			 
-      gyro_control(250, target_angle);
-			
-		}
-	}
-	 else if(State_Machine.Q2_State == Q2_STATE_7)
-    {
-   if(odometry_sum>=35124)
-		{
-        stop_motor();
-		odometry_sum = 0;
-		gyro_pid_init();
-		State_Machine.Q2_State = Q2_STATE_8;
-	}
-	else{
-        position_control();
+		//ÏìÁå
+		remind_flag = 1;
 
-	}
-	}
-    else if(State_Machine.Q2_State == Q2_STATE_8)
-    {
-    //è®°å½•ç›®æ ‡è§’åº¦
-		target_angle = +180;
+		//¿ªÊ¼ÎÊÌâ2µÄĞ¡×´Ì¬»ú
+		State_Machine.Q2_State = Q2_STATE_1;
 
-	   	if (get_angle() >= 175 || get_angle() <= -175)
+		q2_stop_reason = 0;
+		q2_stop_tracing_o = tracing_data_O;
+		q2_white_count = 0;
+		q2_last_tracing_update_count = tracing_update_count;
+		q2_white_count_s2 = 0;
+		q2_last_tracing_update_count_s2 = tracing_update_count;
+q2_last_tracing_o_s2 = tracing_data_O;
+
+		//³õÊ¼»¯½ûÓÃ
+		q2_first_flag = 1;
+	}
+
+	//ÎÊÌâ2µÄ×´Ì¬1(ÅÜÖ±)£ºÃ»ÓĞ¼ì²âµ½ºÚÏß¾Í¼ÌĞøÅÜÖ±£¬¼ì²âµ½ºÚÏß½øÈëÑ­¼£
+	if(State_Machine.Q2_State == Q2_STATE_1)
+	{
+		if (tracing_data_O == 255)
 		{
-		
-			odometry_sum = 0;
-			 tracing_pid_init();
-			State_Machine.Q2_State = Q2_STATE_9;
+			angle_control(target_angle);
 		}
 		else
 		{
-			
-			gyro_control(250, target_angle);
+			remind_flag = 1;
+			odometry_sum = 0;
+			angle_pid_init();
+			q2_white_count_s2 = 0;
+			q2_last_tracing_update_count_s2 = tracing_update_count;
+q2_last_tracing_o_s2 = tracing_data_O;
+			State_Machine.Q2_State = Q2_STATE_2;
 		}
 	}
-      else if(State_Machine.Q2_State == Q2_STATE_9)
+
+	// ÎÊÌâ2µÄ×´Ì¬2(ÓÒ×ª»Ò¶ÈÑ­¼£)£º½Ç¶Èµ½Î»ºó£¬¼ì²âµ½Ò»´ÎÈ«°×¾ÍÇĞµ½Ö±Ïß
+else if(State_Machine.Q2_State == Q2_STATE_2)
+{
+    if (tracing_update_count != q2_last_tracing_update_count_s2)
     {
-      
-    if(odometry_sum>=130124)
-		{
-	    stop_motor();
-		}
-		else{
-		position_control();
+        q2_last_tracing_update_count_s2 = tracing_update_count;
+
+        if ((odometry_sum > 200) && (get_660angle() < -145))
+        {
+            if (tracing_data_O == 255)
+            {
+                q2_white_count_s2 = 1;
+            }
+            else
+            {
+                q2_white_count_s2 = 0;
+            }
         }
-	}
-	
-	else 
+        else
+        {
+            q2_white_count_s2 = 0;
+        }
+
+        q2_last_tracing_o_s2 = tracing_data_O;
+    }
+
+    if (q2_white_count_s2 >= 1)
     {
-		//åˆ¹è½¦
-	stop_motor();
+        tracing_pid_init();//Ïû³ıÑ­¼£ÀïÃæËùÓĞµÄ»ı·ÖµÈµÈ
+        angle_pid_init();//ÇĞ»»»Ø½Ç¶È×ßÖ±ÏßÊ±Çåµô¾ÉÎó²î£¬ÈÃÏìÓ¦¸ü¿ì
+        remind_flag = 1;
+        odometry_sum = 0;//½øÈë×´Ì¬3Ç°ÇåÀï³Ì£¬±ÜÃâ¸ÕÇĞÖ±Ïß¾Í±»ÉÏÒ»¶ÎÂö³åÓ°Ïì
+        q2_white_count_s2 = 0;
+        q2_last_tracing_o_s2 = tracing_data_O;
+        State_Machine.Q2_State = Q2_STATE_3;
+    }
+    else
+    {
+        position_control();//Ñ­¼£
+    }
+}
 
-	//ä»»åŠ¡2åˆå§‹åŒ–æ ‡å¿—ä½æ¢å¤
-	q2_first_flag = 0;
+	else if(State_Machine.Q2_State == Q2_STATE_3)
+	{
+		target_angle = -176;
 
-	//é‡Œç¨‹æ•°æ¸…é›¶
-	odometry_sum = 0;
-    State_Machine.Q2_State = STOP_STATE;
-	//æ¢å¤æš‚åœçŠ¶æ€
-	State_Machine.Main_State = STOP_STATE;
+		//Ö±Ïß¶ÎÏÈ×ß¹» 800 ¸öÂö³å£¬Ö®ºó¼ì²âµ½ºÚÏß²Å½øÈëÏÂÒ»¶ÎÑ­¼£
+		if (tracing_data_O == 255 || odometry_sum <= 900)
+		{
+			angle_control(target_angle);
+		}
+		else
+		{
+			angle_pid_init();
+			remind_flag = 1;
+			odometry_sum = 0;
+			q2_white_count = 0;
+			q2_last_tracing_update_count = tracing_update_count;
+			State_Machine.Q2_State = Q2_STATE_4;
+		}
 	}
 
+	//ÎÊÌâ2µÄ×´Ì¬4(ÓÒ×ª»Ò¶ÈÑ­¼£)£º½øÈë Q4 ºóÏÈ×ßÒ»¶Î£¬¼ì²âµ½Ò»´ÎÈ«°×¾ÍÍ£³µ
+	else if(State_Machine.Q2_State == Q2_STATE_4)
+	{
+		if ((odometry_sum > 300) && (get_660angle() > -20) && (get_660angle() < 20) && (tracing_data_O == 255))
+		{
+			q2_stop_reason = 4;
+			q2_stop_tracing_o = tracing_data_O;
+			tracing_pid_init();
+			stop_motor();
+			State_Machine.Q2_State = Q2_STATE_5;
+		}
+		else
+		{
+			position_control();
+		}
+	}
+	//ÈÎÎñ2Íê³ÉºóÏÈ±£³ÖÔÚ Q2_STATE_5£¬·½±ã OLED ¹Û²ìÍ£³µÔ­Òò
+	else if(State_Machine.Q2_State == Q2_STATE_5)
+	{
+		stop_motor();
+	}
 
-	
-
+	//Òì³£×´Ì¬²ÅÍË³öµ±Ç°ÌâÄ¿
+	else
+	{
+		q2_stop_reason = 9;
+		q2_stop_tracing_o = tracing_data_O;
+		State_Machine.Q2_State = STOP_STATE;
+		State_Machine.Main_State = STOP_STATE;
+		q2_first_flag = 0;
+	}
 }
+//ÈÎÎñ3
 void Question_Task_3(void)
-{}
+{
+	//³õÊ¼»¯
+	if(q3_first_flag == 0)
+	{
+		//¶¨µã×ª³õÊ¼»¯
+		gyro_pid_init();
+
+		//Ñ­¼£pid³õÊ¼»¯
+		tracing_pid_init();
+
+		//½Ç¶Èpid³õÊ¼»¯
+		angle_pid_init();
+
+		//Àï³ÌÊıÇåÁã
+		odometry_sum = 0;
+
+		//ÏìÁå
+		remind_flag = 1;
+
+		//Æô¶¯¶¯Á¦(¶¨µã×ªĞèÒª¿ªÊ¼¸øÒ»µã¶¯Á¦²ÅÄÜÆô¶¯)
+		set_all_motor(1000, 1000);
+		delay_ms(150);
+
+		//¿ªÊ¼ÎÊÌâ3µÄĞ¡×´Ì¬»ú
+		State_Machine.Q3_State = Q3_STATE_1;
+
+		//³õÊ¼»¯½ûÓÃ
+		q3_first_flag = 1;
+	}
+
+	//ÎÊÌâ3µÄ×´Ì¬1(¶¨µã×ª)
+	if(State_Machine.Q3_State == Q3_STATE_1)
+	{
+		//¶¨µã×ªµ½Ğ±ÇĞÄ¿±ê½Ç¶È
+		target_angle = -33;
+
+		//Âú×ãÄ¿±ê½Ç¶È£¨Îó²î3¡ã£©ºó½øÈëÏÂÒ»×´Ì¬£¬·ñÔò±¾´ÎÖ»×ªÒ»´Î
+		if (get_660angle() >= -36.5 && get_660angle() <= -30.5)
+		{
+			gyro_pid_init();
+			step = 0;
+			remind_flag = 1;
+			odometry_sum = 0;
+			State_Machine.Q3_State = Q3_STATE_2;
+		}
+		else
+		{
+			gyro_control(200, target_angle);
+		}
+	}
+
+	//ÎÊÌâ3µÄ×´Ì¬2(ÅÜÖ±)
+	else if(State_Machine.Q3_State == Q3_STATE_2)
+	{
+		//¼ì²âµ½ºÚÏßÍ¬Ê±Âú×ã×îÉÙÀï³ÌÊıºó½øÈëÏÂÒ»×´Ì¬£¬·ñÔò±¾´ÎÖ»ÅÜÖ±Ò»´Î
+		if (odometry_sum > 1780 && tracing_data_O != 255)
+		{
+			angle_pid_init();
+			step = 0;
+			remind_flag = 1;
+			odometry_sum = 0;
+			q3_seen_black_in_trace = 0;
+			State_Machine.Q3_State = Q3_STATE_3;
+		}
+		else
+		{
+			angle_control(target_angle);
+		}
+	}
+
+	//ÎÊÌâ3µÄ×´Ì¬3(Õı³£×ó²àÑ­¼£)
+	else if(State_Machine.Q3_State == Q3_STATE_3)
+	{
+
+
+		if ((odometry_sum > 30000) && (tracing_data_O == 255))
+		{
+			tracing_pid_init();
+			stop_motor();
+			odometry_sum = 0;
+			remind_flag = 1;
+			State_Machine.Q3_State = Q3_STATE_4;
+		}
+		else
+		{
+			i = 3;
+			position_control();
+		}
+	}
+//ÎÊÌâ3µÄ×´Ì¬4(¶¨µã×ª)
+	else if(State_Machine.Q3_State == Q3_STATE_4)
+	{
+		//¶¨µã×ªµ½Ğ±ÇĞÄ¿±ê½Ç¶È
+		target_angle = -147;
+
+		//Âú×ãÄ¿±ê½Ç¶È£¨Îó²î1¡ã£©ºó½øÈëÏÂÒ»×´Ì¬£¬·ñÔò±¾´ÎÖ»×ªÒ»´Î
+		if (get_660angle() >= -149.5 && get_660angle() <= -145.5)
+		{
+			gyro_pid_init();
+			remind_flag = 1;
+			odometry_sum = 0;
+			State_Machine.Q3_State = Q3_STATE_5;
+		}
+		else
+		{
+			gyro_control(200, target_angle);
+		}
+	}
+
+	//ÎÊÌâ3µÄ×´Ì¬5(ÅÜÖ±)
+	else if(State_Machine.Q3_State == Q3_STATE_5)
+	{
+		//¼ì²âµ½ºÚÏßÍ¬Ê±Âú×ã×îÉÙÀï³ÌÊıºó½øÈëÏÂÒ»×´Ì¬£¬·ñÔò±¾´ÎÖ»ÅÜÖ±Ò»´Î
+		if (odometry_sum > 1780 && tracing_data_O != 255)
+		{
+			angle_pid_init();
+			step = 0;
+			remind_flag = 1;
+			odometry_sum = 0;
+			q3_seen_black_in_trace = 0;
+						State_Machine.Q3_State = Q3_STATE_6;
+		}
+		else
+		{
+			angle_control(target_angle);
+		}
+	}
+
+	//ÎÊÌâ3µÄ×´Ì¬6(Õı³£ÓÒ²àÑ­¼£)
+	else if(State_Machine.Q3_State == Q3_STATE_6)
+	{
+
+		//Ñ­¼£ OD ³¬¹ı 5000 Âö³åºó£¬Á¬Ğø¼ì²âµ½ 2 ´ÎÈ«°×½øÈëÏÂÒ»×´Ì¬
+		if (odometry_sum > 5000)
+		{
+			if (tracing_data_O == 255 && step < 2)
+			{
+				step++;
+			}
+			else if (tracing_data_O != 255)
+			{
+				step = 0;
+			}
+		}
+		else
+		{
+			step = 0;
+		}
+
+		if ((odometry_sum > 5000) && (step >= 2))
+		{
+			stop_motor();
+			tracing_pid_init();
+			odometry_sum = 0;
+			step = 0;
+			remind_flag = 1;
+			State_Machine.Q3_State = Q3_STATE_7;
+		}
+		else
+		{
+			i = 3;
+			position_control();
+		}
+	}
+//ÈÎÎñ½áÊø
+	else
+	{
+		//ÍË³öµ±Ç°ÌâÄ¿
+		State_Machine.Q3_State = STOP_STATE;
+		State_Machine.Main_State = STOP_STATE;
+
+		//ÈÎÎñ3³õÊ¼»¯»Ö¸´
+		q3_first_flag = 0;
+	}
+}
+
 void Question_Task_4(void)
-{}
+{
+	//³õÊ¼»¯
+	if(q4_first_flag == 0)
+	{
+		//¶¨µã×ª³õÊ¼»¯
+		gyro_pid_init();
+
+		//Ñ­¼£pid³õÊ¼»¯
+		tracing_pid_init();
+
+		//½Ç¶Èpid³õÊ¼»¯
+		angle_pid_init();
+
+		//Àï³ÌÊıÇåÁã
+		odometry_sum = 0;
+
+		//ÏìÁå
+		remind_flag = 1;
+
+		//Æô¶¯¶¯Á¦(¶¨µã×ªĞèÒª¿ªÊ¼¸øÒ»µã¶¯Á¦²ÅÄÜÆô¶¯)
+		set_all_motor(1000, 1000);
+		delay_ms(150);
+
+		//¿ªÊ¼ÎÊÌâ3µÄĞ¡×´Ì¬»ú
+		State_Machine.Q3_State = Q3_STATE_1;
+
+		//³õÊ¼»¯½ûÓÃ
+		q4_first_flag = 1;
+	}
+
+	//ÎÊÌâ3µÄ×´Ì¬1(¶¨µã×ª)
+	if(State_Machine.Q3_State == Q3_STATE_1)
+	{
+		//¶¨µã×ªµ½Ğ±ÇĞÄ¿±ê½Ç¶È
+		target_angle = -33;
+
+		//ÍË³öÌõ¼ş£ºÂú×ãÄ¿±ê½Ç¶È£¨Îó²î1¡ã£©
+		while (!(get_660angle() >= -36.5 && get_660angle() <= -30.5))
+		{
+			//¶¨µã×ª
+			gyro_control(200, target_angle);
+		}
+
+		//¶¨µã×ª³õÊ¼»¯
+		gyro_pid_init();
+
+		//Ñ­¼£ÀÛ¼ÆÇåÁã
+		step = 0;
+
+		//ÏìÁå
+		remind_flag = 1;
+
+		//µÚËÄÎÊµÚÒ»¶Î 92000 ÊÇ´ÓÔ­µã¿ªÊ¼Á¿µÄ£¬ÕâÀï²»ÄÜÇåÀï³Ì¼Æ
+		//odometry_sum = 0;
+
+		//½øÈëÎÊÌâ3µÄÏÂÒ»¸ö×´Ì¬
+		State_Machine.Q3_State = Q3_STATE_2;
+	}
+
+	//ÎÊÌâ3µÄ×´Ì¬2(ÅÜÖ±)
+	else if(State_Machine.Q3_State == Q3_STATE_2)
+	{
+		//ÍË³öÌõ¼ş£º¼ì²âµ½ºÚÏßÍ¬Ê±Âú×ã×îÉÙÀï³ÌÊı
+		while (tracing_data_O == 255)
+		{
+			if (odometry_sum < Q4_TRACE_SEARCH_PULSE)
+			{
+				angle_control(target_angle);
+			}
+			else
+			{
+				q4_left_search_line();
+			}
+		}
+
+		//½Ç¶Èpid³õÊ¼»¯
+		angle_pid_init();
+
+		//Ñ­¼£ÀÛ¼ÆÇåÁã
+		step = 0;
+
+		//Éù¹âÆô¶¯
+		remind_flag = 1;
+
+		//Àï³Ì¼ÆÇåÁã
+		odometry_sum = 0;
+
+		//½øÈëÎÊÌâ3µÄÏÂÒ»¸ö×´Ì¬
+		State_Machine.Q3_State = Q3_STATE_3;
+	}
+
+	//ÎÊÌâ3µÄ×´Ì¬3(Ç¿ÖÆ×ó×ª»Ò¶ÈÑ­¼£)
+	else if(State_Machine.Q3_State == Q3_STATE_3)
+	{
+		//ÍË³öÌõ¼ş£ºÁ¬Ğø¼ì²â²»µ½ºÚÏßÍ¬Ê±Âú×ã³öÑ­¼£×îĞ¡½Ç¶È£¨´æÔÚÎó´¥£©
+		while (!(step > 2 && ((get_660angle() > 90 && get_660angle() < 180) || (get_660angle() > -180 && get_660angle() < -90))))
+		{
+			system_time++;
+			//10msÀÛ¼ÆÒ»´Î¼ì²âºÚÏß½á¹û
+			if (system_time % 10 == 0)
+			{
+				if(tracing_data_O == 255 && step < 5)
+				{
+					step++;
+				}
+				else if (tracing_data_O != 255 && step > 0)
+				{
+					step--;
+				}
+			}
+
+			//Í¨¹ıÓ²ÇĞÇøÓòºó»Ö¸´Õı³£Ñ­¼£
+			if (get_660angle() > 50)
+				i = 3;
+			else
+		 		i = 0;
+
+			//Ñ­¼£
+			position_control();
+		}
+
+		//Ñ­¼£pid³õÊ¼»¯
+		tracing_pid_init();
+
+		//É²³µ
+		stop_motor();
+
+		//Àï³ÌÊıÇåÁã
+		odometry_sum = 0;
+
+		//ÏìÁå
+		remind_flag = 1;
+
+		//½øÈëÎÊÌâ3µÄÏÂÒ»¸ö×´Ì¬
+		State_Machine.Q3_State = Q3_STATE_4;
+
+	}
+
+	//ÎÊÌâ3µÄ×´Ì¬4(¶¨µã×ª)
+	else if(State_Machine.Q3_State == Q3_STATE_4)
+	{
+		//¶¨µã×ªµ½Ğ±ÇĞÄ¿±ê½Ç¶È
+		target_angle = -147;
+
+		//ÍË³öÌõ¼ş£ºÂú×ãÄ¿±ê½Ç¶È£¨Îó²î1¡ã£©
+		while (!(get_660angle() >= -149.5 && get_660angle() <= -145.5))
+		{
+			//¶¨µã×ª
+			gyro_control(200, target_angle);
+		}
+
+		//¶¨µã×ª³õÊ¼»¯
+		gyro_pid_init();
+
+		//ÏìÁå
+		remind_flag = 1;
+
+		//Àï³Ì¼ÆÇåÁã
+		odometry_sum = 0;
+
+		//½øÈëÎÊÌâ3µÄÏÂÒ»¸ö×´Ì¬
+		State_Machine.Q3_State = Q3_STATE_5;
+	}
+
+	//ÎÊÌâ3µÄ×´Ì¬5(ÅÜÖ±)
+	else if(State_Machine.Q3_State == Q3_STATE_5)
+	{
+		//ÍË³öÌõ¼ş£º¼ì²âµ½ºÚÏßÍ¬Ê±Âú×ã×îÉÙÀï³ÌÊı
+		while (tracing_data_O == 255)
+		{
+			if (odometry_sum < Q4_TRACE_SEARCH_PULSE)
+			{
+				angle_control(target_angle);
+			}
+			else
+			{
+				q4_right_search_line();
+			}
+		}
+
+		//½Ç¶Èpid³õÊ¼»¯
+		angle_pid_init();
+
+		//Ñ­¼£ÀÛ¼ÆÇåÁã
+		step = 0;
+
+		//Éù¹âÆô¶¯
+		remind_flag = 1;
+
+		//Àï³Ì¼ÆÇåÁã
+		odometry_sum = 0;
+
+		//½øÈëÎÊÌâ3µÄÏÂÒ»¸ö×´Ì¬
+		State_Machine.Q3_State = Q3_STATE_6;
+	}
+
+	//ÎÊÌâ3µÄ×´Ì¬6(Ç¿ÖÆÓÒ×ª»Ò¶ÈÑ­¼£)
+	else if(State_Machine.Q3_State == Q3_STATE_6)
+	{
+		//ÍË³öÌõ¼ş£ºÁ¬Ğø¼ì²â²»µ½ºÚÏßÍ¬Ê±Âú×ã³öÑ­¼£×îĞ¡½Ç¶È£¨´æÔÚÎó´¥£©
+		while (!(step > 2 && ((get_660angle() > 0 && get_660angle() < 90) || (get_660angle() < 0 && get_660angle() > -90))))
+		{
+			system_time++;
+			//10msÀÛ¼ÆÒ»´Î¼ì²âºÚÏß½á¹û
+			if (system_time % 10 == 0)
+			{
+				if(tracing_data_O == 255 && step < 5)
+				{
+					step++;
+				}
+				else if (tracing_data_O != 255 && step > 0)
+				{
+					step--;
+				}
+			}
+
+			//Í¨¹ıÓ²ÇĞÇøÓòºó»Ö¸´Õı³£Ñ­¼£
+			if (get_660angle() > 160)
+				i = 3;
+			else
+				i = 1;
+
+			//Ñ­¼£
+			position_control();
+		}
+
+			//É²³µ
+			stop_motor();
+
+			//Ñ­¼£pid³õÊ¼»¯
+			tracing_pid_init();
+
+			//Àï³ÌÊıÇåÁã
+			odometry_sum = 0;
+
+			//ÏìÁå
+			remind_flag = 1;
+
+			//½øÈëÎÊÌâ3µÄÏÂÒ»¸ö×´Ì¬
+			State_Machine.Q3_State = Q3_STATE_7;
+	}
+
+	//ÈÎÎñ½áÊø
+	else
+	{
+		//È¦Êı¼Ó1
+		q4_circle_num++;
+
+		//ÅÜÍêËÄÈ¦½áÊøÈÎÎñ
+		if(q4_circle_num >= 4)
+		{
+			//»Ö¸´ÔİÍ£×´Ì¬
+			State_Machine.Main_State = STOP_STATE;
+
+			//ÈÎÎñ4³õÊ¼»¯»Ö¸´
+		    q4_first_flag = 0;
+		}
+
+		//¼ÌĞøÖØ¸´ÈÎÎñ3£¨²»ĞèÒªÔÙ³õÊ¼»¯£©
+		State_Machine.Q3_State = Q3_STATE_1;
+
+		//Àï³ÌÊıÇåÁã
+		odometry_sum = 0;
+	}
+}
+

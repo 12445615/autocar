@@ -18,7 +18,7 @@ void angle_pid_init(void)
 // 角度直线控制：使用 PID 输出作为左右轮差速修正
 void angle_control(float target_angle)
 {
-    tp_angle = get_angle();
+    tp_angle = get_660angle();
     angle_pid_pwm = (int)pid_gyro_calc(&angle_pid, target_angle, tp_angle);
     angle = angle_pid.error;
 

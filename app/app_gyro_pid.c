@@ -22,7 +22,7 @@ int get_gyro_pid_target(void)
 
 int gyro_Set_PWM(int gyro_initial_motor_speed, float pwm_value)
 {
-	if( get_angle() >= -0.5 && get_angle() <= 0.5 )
+	if( get_660angle() >= -0.5 && get_660angle() <= 0.5 )
 	{
 		stop_motor();
 		return 1;
@@ -36,6 +36,6 @@ int gyro_Set_PWM(int gyro_initial_motor_speed, float pwm_value)
 
 int gyro_control(int gyro_initial_motor_speed, float target_angle)
 {
-	return gyro_Set_PWM(gyro_initial_motor_speed, pid_gyro_calc(&gyro_pid,target_angle, get_angle()));
+	return gyro_Set_PWM(gyro_initial_motor_speed, pid_gyro_calc(&gyro_pid,target_angle, get_660angle()));
 }
 
