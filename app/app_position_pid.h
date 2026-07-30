@@ -4,7 +4,7 @@
 #include "hw_motor.h"
 #include "mid_pid.h"
 
-#define Car_Base_Speed 1200 //循迹基本速度
+#define Car_Base_Speed 1800 //循迹基本速度
 
 extern int new_error;
 extern int i;

@@ -28,9 +28,9 @@
 #define Q3_STATE_RAMP_UP 1
 #define Q3_STATE_CRUISE 2
 #define Q3_STATE_RAMP_DOWN 3
-#define Q3_CRUISE_BASE_PWM 900
+#define Q3_CRUISE_BASE_PWM 1100
 #define Q3_RAMP_STEP_PWM 9
-#define Q3_DECEL_START_ODOMETRY 48000
+#define Q3_DECEL_START_ODOMETRY 490124
 #define Q4_STATE_RAMP_UP 1
 #define Q4_STATE_CRUISE 2
 #define Q4_STATE_RAMP_DOWN 3
@@ -109,7 +109,7 @@ void Question_Task_2(void)
 
 	if(State_Machine.Q2_State == Q2_STATE_1)
 	{
-		if(odometry_sum >= 534124)
+		if(odometry_sum >= 503124)
 		{
 			stop_motor();
 			q2_time_running = 0;

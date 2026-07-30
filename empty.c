@@ -180,6 +180,7 @@ int main(void)
             char imu660_angle_sign;
             char error_sign;
             int display_q_state = 0;
+            unsigned int display_time_ms = 0;
 
             gyro_angle = get_angle();
             imu660_display_angle = get_660angle();
@@ -213,7 +214,21 @@ int main(void)
 
             OLED_Binary(0, 32, tracing_data_O, 16, 1);
 
-            sprintf(buff, "H=%d%d%d%d%d%d%d%d S=%dQ=%d", H7, H6, H5, H4, H3, H2, H1, H0, State_Machine.Main_State, display_q_state);
+            if (State_Machine.Main_State == QUESTION_2) {
+                display_time_ms = q2_time_finished ? q2_total_time_ms : (q2_elapsed_20ms * 20);
+            } else if (State_Machine.Main_State == QUESTION_3) {
+                display_time_ms = q3_time_finished ? q3_total_time_ms : (q3_elapsed_20ms * 20);
+            } else if (State_Machine.Main_State == QUESTION_4) {
+                display_time_ms = q4_time_finished ? q4_total_time_ms : (q4_elapsed_20ms * 20);
+            } else if (q4_time_finished) {
+                display_time_ms = q4_total_time_ms;
+            } else if (q3_time_finished) {
+                display_time_ms = q3_total_time_ms;
+            } else if (q2_time_finished) {
+                display_time_ms = q2_total_time_ms;
+            }
+
+            sprintf(buff, "T=%05ums S=%dQ=%d", display_time_ms, State_Machine.Main_State, display_q_state);
             OLED_ShowString(0, 48, (uint8_t *)buff, 12, 1);
 
             OLED_Refresh();
