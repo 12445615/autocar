@@ -1,4 +1,4 @@
-#include "board.h"
+﻿#include "board.h"
 #include "mid_speed_ramp.h"
 
 //С״̬��
@@ -25,18 +25,19 @@
 #define  Q2_STATE_9   9
 #define  Q2_STATE_10   10
 #define  Q2_STATE_11   11
+#define Q2_RAMP_STEP_PWM 9
 #define Q3_STATE_RAMP_UP 1
 #define Q3_STATE_CRUISE 2
 #define Q3_STATE_RAMP_DOWN 3
 #define Q3_CRUISE_BASE_PWM 1100
 #define Q3_RAMP_STEP_PWM 9
-#define Q3_DECEL_START_ODOMETRY 490124
+#define Q3_DECEL_START_ODOMETRY 110124
 #define Q4_STATE_RAMP_UP 1
 #define Q4_STATE_CRUISE 2
 #define Q4_STATE_RAMP_DOWN 3
-#define Q4_CRUISE_BASE_PWM 900
+#define Q4_CRUISE_BASE_PWM 1100
 #define Q4_RAMP_STEP_PWM 9
-#define Q4_DECEL_START_ODOMETRY 48000
+#define Q4_DECEL_START_ODOMETRY 490124
 //����
 extern int why;
 
@@ -62,6 +63,8 @@ volatile unsigned int q4_total_time_ms = 0;
 volatile unsigned char q4_time_running = 0;
 volatile unsigned char q4_time_finished = 0;
 
+static int q2_base_pwm = 0;
+static uint32_t q2_last_ramp_update_count = 0;
 static int q3_base_pwm = 0;
 static uint32_t q3_last_ramp_update_count = 0;
 static int q4_base_pwm = 0;
@@ -92,7 +95,9 @@ void Question_Task_1(void)
 
 void Question_Task_2(void)
 {
-	//����2��ʼ��
+	unsigned int elapsed_updates;
+
+	// Task 2 init
 	if(q2_first_flag == 0)
 	{
 		tracing_pid_init();
@@ -103,13 +108,41 @@ void Question_Task_2(void)
 		q2_total_time_ms = 0;
 		q2_time_running = 1;
 		q2_time_finished = 0;
+		q2_base_pwm = Car_Base_Speed;
+		q2_last_ramp_update_count = encoder_update_count;
 		State_Machine.Q2_State = Q2_STATE_1;
 		q2_first_flag = 1;
 	}
 
+	elapsed_updates = (unsigned int)(
+		encoder_update_count - q2_last_ramp_update_count);
+
 	if(State_Machine.Q2_State == Q2_STATE_1)
 	{
-		if(odometry_sum >= 503124)
+		if(odometry_sum >= 430124)
+		{
+			q2_base_pwm = Car_Base_Speed;
+			q2_last_ramp_update_count = encoder_update_count;
+			State_Machine.Q2_State = Q2_STATE_2;
+		}
+		else
+		{
+			position_control();
+		}
+	}
+	else if(State_Machine.Q2_State == Q2_STATE_2)
+	{
+		if(elapsed_updates > 0U)
+		{
+			q2_base_pwm = speed_ramp_advance(q2_base_pwm, 0, Q2_RAMP_STEP_PWM, elapsed_updates);
+			q2_last_ramp_update_count = encoder_update_count;
+		}
+
+		if(q2_base_pwm > 0)
+		{
+			position_control_with_base_speed(q2_base_pwm);
+		}
+		else
 		{
 			stop_motor();
 			q2_time_running = 0;
@@ -120,20 +153,18 @@ void Question_Task_2(void)
 			State_Machine.Q2_State = STOP_STATE;
 			State_Machine.Main_State = STOP_STATE;
 		}
-		else
-		{
-			position_control();
-		}
 	}
 	else
 	{
 		stop_motor();
+		q2_time_running = 0;
 		q2_first_flag = 0;
 		odometry_sum = 0;
 		State_Machine.Q2_State = STOP_STATE;
 		State_Machine.Main_State = STOP_STATE;
 	}
 }
+
 void Question_Task_3(void)
 {
 	unsigned int elapsed_updates;
@@ -148,9 +179,9 @@ void Question_Task_3(void)
 		q3_total_time_ms = 0;
 		q3_time_running = 1;
 		q3_time_finished = 0;
-		q3_base_pwm = 0;
+		q3_base_pwm = Q3_CRUISE_BASE_PWM;
 		q3_last_ramp_update_count = encoder_update_count;
-		State_Machine.Q3_State = Q3_STATE_RAMP_UP;
+		State_Machine.Q3_State = Q3_STATE_CRUISE;
 		q3_first_flag = 1;
 	}
 
@@ -229,9 +260,9 @@ void Question_Task_4(void)
 		q4_total_time_ms = 0;
 		q4_time_running = 1;
 		q4_time_finished = 0;
-		q4_base_pwm = 0;
+		q4_base_pwm = Q4_CRUISE_BASE_PWM;
 		q4_last_ramp_update_count = encoder_update_count;
-		State_Machine.Q4_State = Q4_STATE_RAMP_UP;
+		State_Machine.Q4_State = Q4_STATE_CRUISE;
 		q4_first_flag = 1;
 	}
 
