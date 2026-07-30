@@ -85,7 +85,7 @@ static void speed_angle_straight_run(void)
 }
 
 int main(void)
- {
+  {
     char buff[100] = {0};
 
     SYSCFG_DL_init();
@@ -208,15 +208,12 @@ int main(void)
                     imu660_angle_abs_x10 % 10);
             OLED_ShowString(0, 0, (uint8_t *)buff, 12, 1);
 
-            sprintf(buff, "why=%d OUT=%d ",
-                   why,
-                    display_angle_pwm);
+            sprintf(buff, "GRAY=%03u 0x%02X", tracing_data_O, tracing_data_O);
             OLED_ShowString(0, 16, (uint8_t *)buff, 12, 1);
 
-            sprintf(buff, "OD=%d", odometry_sum);
-            OLED_ShowString(0, 32, (uint8_t *)buff, 12, 1);
+            OLED_Binary(0, 32, tracing_data_O, 16, 1);
 
-            sprintf(buff, "VL=%d VR=%d S=%dQ=%d", straight_left_actual_speed, straight_right_actual_speed, State_Machine.Main_State, display_q_state);
+            sprintf(buff, "H=%d%d%d%d%d%d%d%d S=%dQ=%d", H7, H6, H5, H4, H3, H2, H1, H0, State_Machine.Main_State, display_q_state);
             OLED_ShowString(0, 48, (uint8_t *)buff, 12, 1);
 
             OLED_Refresh();

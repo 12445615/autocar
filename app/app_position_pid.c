@@ -9,7 +9,7 @@ int i;//循迹状态标志位（0：全部向左转; 1：全部向右转; 3：�
 //循迹pid初始化
 void tracing_pid_init(void)
 {
-    pid_init(&tracing_pid, 70, 0, 30, 0, 4999, 0);
+    pid_init(&tracing_pid, 80, 0, 30, 0, 4999, 0);
 }
 
 //循迹pid数据读取
@@ -32,6 +32,28 @@ void track_Set_PWM(int pwm_value)
 	int right_motor_speed = Car_Base_Speed + pwm_value;
 	set_all_motor(left_motor_speed,right_motor_speed);
 }
+static void track_set_pwm_with_base(int base_speed, int pwm_value)
+{
+	if (base_speed < 0)
+	{
+		base_speed = 0;
+	}
+	if (base_speed > Car_Base_Speed)
+	{
+		base_speed = Car_Base_Speed;
+	}
+	if (pwm_value > base_speed)
+	{
+		pwm_value = base_speed;
+	}
+	if (pwm_value < -base_speed)
+	{
+		pwm_value = -base_speed;
+	}
+
+	set_all_motor(base_speed - pwm_value, base_speed + pwm_value);
+}
+
 
 
 /******************************************************************
@@ -43,7 +65,7 @@ void track_Set_PWM(int pwm_value)
  * 备       注：无
 ******************************************************************/
 
-void position_control(void)
+static int tracing_control_output(void)
 {
 	new_error = tracing_Digital();
 	if (i == 0)
@@ -57,5 +79,15 @@ void position_control(void)
 			new_error = -new_error;
 	}
 
-	track_Set_PWM(pid_calc(&tracing_pid, 0, new_error));
+	return (int)pid_calc(&tracing_pid, 0, new_error);
+}
+
+void position_control(void)
+{
+	track_Set_PWM(tracing_control_output());
+}
+
+void position_control_with_base_speed(int base_speed)
+{
+	track_set_pwm_with_base(base_speed, tracing_control_output());
 }

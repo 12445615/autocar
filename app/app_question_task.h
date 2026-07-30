@@ -1,16 +1,16 @@
-ï»¿#ifndef __APP_QUESTION_TASK_H
+#ifndef __APP_QUESTION_TASK_H
 #define __APP_QUESTION_TASK_H
 #include "ti_msp_dl_config.h"
 
-//ä»»åŠ¡è®¾å®š
+//ÈÎÎñÉè¶¨  ËùÓĞÈÎÎñ
 #define  STOP_STATE   0
 #define  QUESTION_1   1
 #define  QUESTION_2   2
 #define  QUESTION_3   3
 #define  QUESTION_4   4
 
-//ä»»åŠ¡çŠ¶æ€æœºç»“æ„ä½“
-struct state_machine
+//ÈÎÎñ×´Ì¬»ú½á¹¹Ìå Ã¿Ò»ÌâµÄÄÄÒ»¸ö²½Öè  Ğ¡×´Ì¬¶¨Òå·Åµ½ÁË.cÀïÃæ
+struct state_machine   //Ğ¡m
 {
     int Main_State;
 	int Q1_State;
@@ -20,10 +20,18 @@ struct state_machine
 };
 
 extern struct state_machine State_Machine;
-extern int step;
-extern int q2_white_count;
-extern int q2_stop_reason;
-extern int q2_stop_tracing_o;
+extern volatile unsigned int q2_elapsed_20ms;
+extern volatile unsigned int q2_total_time_ms;
+extern volatile unsigned char q2_time_running;
+extern volatile unsigned char q2_time_finished;
+extern volatile unsigned int q3_elapsed_20ms;
+extern volatile unsigned int q3_total_time_ms;
+extern volatile unsigned char q3_time_running;
+extern volatile unsigned char q3_time_finished;
+extern volatile unsigned int q4_elapsed_20ms;
+extern volatile unsigned int q4_total_time_ms;
+extern volatile unsigned char q4_time_running;
+extern volatile unsigned char q4_time_finished;
 
 void State_Machine_init(void);
 void Question_Task_1(void);

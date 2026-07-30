@@ -13,6 +13,7 @@ void tracing_pid_init(void);
 PID* get_position_pid(void);
 int get_position_pid_target(void);
 void position_control(void);
+void position_control_with_base_speed(int base_speed);
 void track_Set_PWM(int pwm_value);
 
 
