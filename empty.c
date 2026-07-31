@@ -1,4 +1,4 @@
-﻿#include "board.h"
+#include "board.h"
 
 #define SPEED_TEST_TARGET 800
 #define SPEED_BASE_PWM 1400
@@ -23,7 +23,7 @@ static float straight_angle_error = 0.0f;
 static uint32_t last_pid_update_count = 0;
 static int last_key_pressed = 0;
 
-//调试使用
+//????
 int why;
 int straight_speed_target = SPEED_TEST_TARGET;
 int straight_stopping = 0;
@@ -57,7 +57,7 @@ static void speed_angle_straight_run(void)
 
     if (straight_stopping) {
         if (straight_speed_target > 50) {
-            straight_speed_target -= 25;   // 每20ms降25
+            straight_speed_target -= 25;   // ?20ms?25
         } else {
             straight_speed_target = SPEED_TEST_TARGET;
             straight_stopping = 0;
@@ -89,6 +89,7 @@ int main(void)
     char buff[100] = {0};
 
     SYSCFG_DL_init();
+    
 
     jy901s_init();
     imu660rb_init();
@@ -108,7 +109,7 @@ int main(void)
     while (1)
     {  
         system_time++;
-       //vision_uart_send_line("123");
+       //gimbal_uart_send_line("123");
         if(key_1_flag)
         {
             remind_flag = 1;
@@ -235,16 +236,3 @@ int main(void)
         }
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-

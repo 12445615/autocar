@@ -1,189 +1,211 @@
-﻿#include "hw_vision_uart.h"
+#include "hw_vision_uart.h"
 
-#define VISION_UART_PAYLOAD_ONE_TARGET_LEN 3U
-#define VISION_UART_PAYLOAD_TWO_TARGET_LEN 6U
+#include <stdbool.h>
+#include <stdint.h>
+
+#define GIMBAL_UART_RX_MAX_LEN GIMBAL_UART_MAX_PAYLOAD
 
 typedef enum {
-    VISION_UART_WAIT_HEAD = 0,
-    VISION_UART_READ_PAYLOAD
-} VisionUartRxState;
+    GIMBAL_UART_WAIT_HEAD = 0,
+    GIMBAL_UART_WAIT_LEN,
+    GIMBAL_UART_READ_PAYLOAD,
+    GIMBAL_UART_WAIT_TAIL
+} GimbalUartRxState;
 
-static volatile VisionUartRxState vision_rx_state = VISION_UART_WAIT_HEAD;
-static uint8_t vision_payload[VISION_UART_PAYLOAD_TWO_TARGET_LEN];
-static volatile uint8_t vision_payload_len = 0;
-static volatile bool vision_frame_ready = false;
-static VisionUartFrame vision_frame;
+static volatile GimbalUartRxState gimbal_rx_state = GIMBAL_UART_WAIT_HEAD;
+static uint8_t gimbal_rx_payload[GIMBAL_UART_RX_MAX_LEN];
+static volatile uint8_t gimbal_rx_len = 0U;
+static volatile uint8_t gimbal_rx_index = 0U;
+static volatile bool gimbal_frame_ready = false;
+static GimbalUartFrame gimbal_frame;
 
-volatile uint8_t vision_target_count = 0;
-volatile uint8_t vision_number_1 = 0;
-volatile uint16_t vision_x_1 = 0;
-volatile uint8_t vision_number_2 = 0;
-volatile uint16_t vision_x_2 = 0;
-volatile uint32_t vision_update_count = 0;
-
-static void vision_uart_reset_parser(void)
+static void gimbal_uart_reset_parser(void)
 {
-    vision_rx_state = VISION_UART_WAIT_HEAD;
-    vision_payload_len = 0;
+    gimbal_rx_state = GIMBAL_UART_WAIT_HEAD;
+    gimbal_rx_len = 0U;
+    gimbal_rx_index = 0U;
 }
 
-static void vision_uart_fill_target(VisionUartTarget *target, const uint8_t *payload)
+static void gimbal_uart_clear_frame(void)
 {
-    target->number = payload[0];
-    target->x = ((uint16_t) payload[1] << 8) | payload[2];
+    uint8_t i;
+
+    gimbal_frame.len = 0U;
+    for (i = 0U; i < GIMBAL_UART_MAX_PAYLOAD; ++i) {
+        gimbal_frame.data[i] = 0U;
+    }
+    gimbal_frame_ready = false;
 }
 
-
-static void vision_uart_publish_frame(void)
+static void gimbal_uart_publish_frame(void)
 {
-    vision_target_count = vision_frame.count;
+    uint8_t i;
 
-    if (vision_frame.count >= 1U) {
-        vision_number_1 = vision_frame.target[0].number;
-        vision_x_1 = vision_frame.target[0].x;
-    } else {
-        vision_number_1 = 0U;
-        vision_x_1 = 0U;
+    gimbal_frame.len = gimbal_rx_len;
+    for (i = 0U; i < gimbal_rx_len; ++i) {
+        gimbal_frame.data[i] = gimbal_rx_payload[i];
     }
-
-    if (vision_frame.count >= 2U) {
-        vision_number_2 = vision_frame.target[1].number;
-        vision_x_2 = vision_frame.target[1].x;
-    } else {
-        vision_number_2 = 0U;
-        vision_x_2 = 0U;
-    }
-
-    vision_update_count++;
-}
-static void vision_uart_parse_payload(void)
-{
-    if (vision_payload_len == VISION_UART_PAYLOAD_ONE_TARGET_LEN) {
-        vision_frame.count = 1U;
-        vision_uart_fill_target(&vision_frame.target[0], &vision_payload[0]);
-        vision_frame.target[1].number = 0U;
-        vision_frame.target[1].x = 0U;
-        vision_frame_ready = true;
-        vision_uart_publish_frame();
-    } else if (vision_payload_len == VISION_UART_PAYLOAD_TWO_TARGET_LEN) {
-        vision_frame.count = 2U;
-        vision_uart_fill_target(&vision_frame.target[0], &vision_payload[0]);
-        vision_uart_fill_target(&vision_frame.target[1], &vision_payload[3]);
-        vision_frame_ready = true;
-        vision_uart_publish_frame();
-    }
+    gimbal_frame_ready = true;
 }
 
-static void vision_uart_parse_byte(uint8_t data)
+static void gimbal_uart_parse_byte(uint8_t data)
 {
-    if (vision_rx_state == VISION_UART_WAIT_HEAD) {
-        if (data == VISION_UART_FRAME_HEAD) {
-            vision_payload_len = 0U;
-            vision_rx_state = VISION_UART_READ_PAYLOAD;
-        }
-        return;
-    }
+    switch (gimbal_rx_state) {
+        case GIMBAL_UART_WAIT_HEAD:
+            if (data == GIMBAL_UART_FRAME_HEAD) {
+                gimbal_uart_reset_parser();
+                gimbal_rx_state = GIMBAL_UART_WAIT_LEN;
+            }
+            break;
 
-    if (data == VISION_UART_FRAME_HEAD) {
-        vision_payload_len = 0U;
-        return;
-    }
+        case GIMBAL_UART_WAIT_LEN:
+            if ((data == 0U) || (data > GIMBAL_UART_MAX_PAYLOAD)) {
+                gimbal_uart_reset_parser();
+                break;
+            }
+            gimbal_rx_len = data;
+            gimbal_rx_index = 0U;
+            gimbal_rx_state = GIMBAL_UART_READ_PAYLOAD;
+            break;
 
-    if ((data == VISION_UART_FRAME_TAIL) &&
-        ((vision_payload_len == VISION_UART_PAYLOAD_ONE_TARGET_LEN) ||
-         (vision_payload_len == VISION_UART_PAYLOAD_TWO_TARGET_LEN))) {
-        vision_uart_parse_payload();
-        vision_uart_reset_parser();
-        return;
-    }
+        case GIMBAL_UART_READ_PAYLOAD:
+            gimbal_rx_payload[gimbal_rx_index++] = data;
+            if (gimbal_rx_index >= gimbal_rx_len) {
+                gimbal_rx_state = GIMBAL_UART_WAIT_TAIL;
+            }
+            break;
 
-    if (vision_payload_len < VISION_UART_PAYLOAD_TWO_TARGET_LEN) {
-        vision_payload[vision_payload_len++] = data;
-    } else {
-        vision_uart_reset_parser();
+        case GIMBAL_UART_WAIT_TAIL:
+            if (data == GIMBAL_UART_FRAME_TAIL) {
+                gimbal_uart_publish_frame();
+            }
+            gimbal_uart_reset_parser();
+            break;
+
+        default:
+            gimbal_uart_reset_parser();
+            break;
     }
 }
 
-void vision_uart_init(void)
+void gimbal_uart_init(void)
 {
-    vision_frame_ready = false;
-    vision_frame.count = 0U;
-    vision_frame.target[0].number = 0U;
-    vision_frame.target[0].x = 0U;
-    vision_frame.target[1].number = 0U;
-    vision_frame.target[1].x = 0U;
-    vision_uart_reset_parser();
+    gimbal_uart_clear_frame();
+    gimbal_uart_reset_parser();
+}
 
+void gimbal_uart_start_receive(void)
+{
     DL_UART_Main_enableInterrupt(lora_INST, DL_UART_MAIN_INTERRUPT_RX);
     NVIC_ClearPendingIRQ(lora_INST_INT_IRQN);
     NVIC_EnableIRQ(lora_INST_INT_IRQN);
 }
 
-void vision_uart_send_byte(uint8_t data)
+void gimbal_uart_send_byte(uint8_t data)
 {
-    while (DL_UART_isBusy(lora_INST)) {
+    uint32_t timeout = 100000U;
+
+    while (DL_UART_isBusy(lora_INST) && timeout > 0U) {
+        timeout--;
     }
-    DL_UART_transmitData(lora_INST, data);
+
+    if (timeout > 0U) {
+        DL_UART_transmitData(lora_INST, data);
+    }
 }
 
-void vision_uart_send_bytes(const uint8_t *data, uint16_t len)
+void gimbal_uart_send_bytes(const uint8_t *data, uint8_t len)
 {
-    uint16_t i;
+    uint8_t i;
 
-    if (data == 0) {
+    if ((data == 0) || (len == 0U) || (len > GIMBAL_UART_MAX_PAYLOAD)) {
         return;
     }
 
-    for (i = 0U; i < len; i++) {
-        vision_uart_send_byte(data[i]);
+    gimbal_uart_send_byte(GIMBAL_UART_FRAME_HEAD);
+    gimbal_uart_send_byte(len);
+    for (i = 0U; i < len; ++i) {
+        gimbal_uart_send_byte(data[i]);
     }
+    gimbal_uart_send_byte(GIMBAL_UART_FRAME_TAIL);
 }
 
-void vision_uart_send_string(const char *str)
+void gimbal_uart_send_string(const char *str)
+{
+    uint8_t len = 0U;
+    uint8_t payload[GIMBAL_UART_MAX_PAYLOAD];
+
+    if (str == 0) {
+        return;
+    }
+
+    while ((*str != '\0') && (len < GIMBAL_UART_MAX_PAYLOAD)) {
+        payload[len++] = (uint8_t)*str++;
+    }
+
+    gimbal_uart_send_bytes(payload, len);
+}
+
+void gimbal_uart_send_line(const char *str)
+{
+    gimbal_uart_send_string(str);
+    gimbal_uart_send_bytes((const uint8_t *)"\r\n", 2U);
+}
+
+void gimbal_uart_send_raw_string(const char *str)
 {
     if (str == 0) {
         return;
     }
 
     while (*str != '\0') {
-        vision_uart_send_byte((uint8_t) *str++);
+        gimbal_uart_send_byte((uint8_t)*str++);
     }
 }
 
-void vision_uart_send_line(const char *str)
+void gimbal_uart_send_compensation(uint8_t degree)
 {
-    vision_uart_send_string(str);
-    vision_uart_send_string("\r\n");
+    gimbal_uart_send_byte(GIMBAL_UART_COMP_CMD_HEAD);
+    gimbal_uart_send_byte(degree);
+    gimbal_uart_send_byte(GIMBAL_UART_COMP_CMD_TAIL);
 }
 
-bool vision_uart_read_frame(VisionUartFrame *out_frame)
+void gimbal_uart_send_power_on_test(void)
 {
-    if (out_frame == 0 || !vision_frame_ready) {
+    gimbal_uart_send_raw_string("ok\r\n");
+}
+
+bool gimbal_uart_read_frame(GimbalUartFrame *out_frame)
+{
+    if ((out_frame == 0) || !gimbal_frame_ready) {
         return false;
     }
 
     __disable_irq();
-    if (!vision_frame_ready) {
+    if (!gimbal_frame_ready) {
         __enable_irq();
         return false;
     }
 
-    *out_frame = vision_frame;
-    vision_frame_ready = false;
+    *out_frame = gimbal_frame;
+    gimbal_frame_ready = false;
     __enable_irq();
 
     return true;
+}
+
+void vision_uart_init(void)
+{
+    gimbal_uart_init();
 }
 
 void lora_INST_IRQHandler(void)
 {
     switch (DL_UART_getPendingInterrupt(lora_INST)) {
         case DL_UART_IIDX_RX:
-            vision_uart_parse_byte(DL_UART_Main_receiveData(lora_INST));
+            gimbal_uart_parse_byte(DL_UART_Main_receiveData(lora_INST));
             break;
         default:
             break;
     }
 }
-
-
