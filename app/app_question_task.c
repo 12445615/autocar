@@ -37,9 +37,11 @@
 #define Q4_STATE_RAMP_UP 1
 #define Q4_STATE_CRUISE 2
 #define Q4_STATE_RAMP_DOWN 3
-#define Q4_CRUISE_BASE_PWM 1100
-#define Q4_RAMP_STEP_PWM 9
-#define Q4_DECEL_START_ODOMETRY 490124
+#define Q4_CRUISE_BASE_PWM 1700
+#define Q4_RAMP_STEP_PWM 8
+#define Q4_DECEL_START_ODOMETRY 450124
+#define Q4_GIMBAL_TRIGGER_ODOMETRY 448124
+#define Q4_GIMBAL_COMP_DEGREE 4U
 //????
 extern int why;
 
@@ -72,6 +74,7 @@ static uint32_t q3_last_ramp_update_count = 0;
 static unsigned char q3_gimbal_comp_sent = 0;
 static int q4_base_pwm = 0;
 static uint32_t q4_last_ramp_update_count = 0;
+static unsigned char q4_gimbal_comp_sent = 0;
 
 
 //?????????????
@@ -81,6 +84,15 @@ static void q3_try_send_gimbal_compensation(void)
 	{
 		gimbal_uart_send_compensation(Q3_GIMBAL_COMP_DEGREE);
 		q3_gimbal_comp_sent = 1U;
+	}
+}
+
+static void q4_try_send_gimbal_compensation(void)
+{
+	if(q4_gimbal_comp_sent == 0U && odometry_sum >= Q4_GIMBAL_TRIGGER_ODOMETRY)
+	{
+		gimbal_uart_send_compensation(Q4_GIMBAL_COMP_DEGREE);
+		q4_gimbal_comp_sent = 1U;
 	}
 }
 
@@ -269,6 +281,7 @@ void Question_Task_4(void)
 
 	if(q4_first_flag == 0)
 	{
+		gimbal_uart_send_compensation(1U);
 		tracing_pid_init();
 		i = 3;
 		remind_flag = 1;
@@ -279,6 +292,7 @@ void Question_Task_4(void)
 		q4_time_finished = 0;
 		q4_base_pwm = 0;
 		q4_last_ramp_update_count = encoder_update_count;
+		q4_gimbal_comp_sent = 0U;
 		State_Machine.Q4_State = Q4_STATE_RAMP_UP;
 		q4_first_flag = 1;
 	}
@@ -302,6 +316,7 @@ void Question_Task_4(void)
 	}
 	else if(State_Machine.Q4_State == Q4_STATE_CRUISE)
 	{
+		q4_try_send_gimbal_compensation();
 		position_control_with_base_speed(q4_base_pwm);
 		if(odometry_sum >= Q4_DECEL_START_ODOMETRY)
 		{
@@ -328,6 +343,7 @@ void Question_Task_4(void)
 			q4_total_time_ms = q4_elapsed_20ms * 20;
 			q4_time_finished = 1;
 			q4_first_flag = 0;
+			q4_gimbal_comp_sent = 0U;
 			odometry_sum = 0;
 			State_Machine.Q4_State = STOP_STATE;
 			State_Machine.Main_State = STOP_STATE;
@@ -338,6 +354,7 @@ void Question_Task_4(void)
 		stop_motor();
 		q4_time_running = 0;
 		q4_first_flag = 0;
+		q4_gimbal_comp_sent = 0U;
 		odometry_sum = 0;
 		State_Machine.Q4_State = STOP_STATE;
 		State_Machine.Main_State = STOP_STATE;
